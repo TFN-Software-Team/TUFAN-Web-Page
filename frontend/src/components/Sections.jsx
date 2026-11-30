@@ -161,6 +161,12 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
   const [mediaItems, setMediaItems] = useState(() =>
     Array.isArray(ssrData?.media) ? ssrData.media : []
   );
+  const [mediaLocations, setMediaLocations] = useState(() => {
+    const fromSsr = safeParseJson(ssrSettings.site_media_locations, null);
+    if (fromSsr && typeof fromSsr === 'object') return fromSsr;
+    const fromLocal = safeParseJson(localStorage.getItem('site_media_locations'), null);
+    return fromLocal && typeof fromLocal === 'object' ? fromLocal : {};
+  });
   const [sponsors, setSponsors] = useState(() => {
     if (Array.isArray(ssrData?.sponsors) && ssrData.sponsors.length > 0) {
       return ssrData.sponsors.map(normalizeSponsor).filter(Boolean);
@@ -288,6 +294,13 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
         setContactInfo(merged);
         if (settingsMap.site_contact_info) {
           localStorage.setItem('site_contact_info', settingsMap.site_contact_info);
+        }
+      }
+      if (settingsMap.site_media_locations) {
+        const parsedLocs = safeParseJson(settingsMap.site_media_locations, null);
+        if (parsedLocs && typeof parsedLocs === 'object') {
+          setMediaLocations(parsedLocs);
+          localStorage.setItem('site_media_locations', settingsMap.site_media_locations);
         }
       }
       if (settingsMap.site_apps_open !== undefined) {
@@ -472,9 +485,11 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
       });
 
       const mediaPromises = mediaItems.map(async (item) => {
+        const rawLocation = item.location || mediaLocations[String(item.id)] || '';
         const titleEn = await translateToEn(item.title);
         const descEn = await translateToEn(item.description);
-        return { id: item.id, titleEn, descEn };
+        const locationEn = rawLocation ? await translateToEn(rawLocation) : '';
+        return { id: item.id, titleEn, descEn, locationEn };
       });
 
       try {
@@ -512,7 +527,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
     runAutoTranslations();
 
     return () => { isMounted = false; };
-  }, [lang, heroTitle1, heroTitle2, siteText, featureCards, projects, mediaItems]);
+  }, [lang, heroTitle1, heroTitle2, siteText, featureCards, projects, mediaItems, mediaLocations]);
 
   const PROJECT_TRANSLATIONS_EN = {
     'TUFAN Elektromobil v1': DEFAULT_PROJECTS_EN[0],
@@ -545,6 +560,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
   });
 
   const displayMediaItems = mediaItems.map(item => {
+    const resolvedLocation = item.location || mediaLocations[String(item.id)] || '';
     if (lang === 'en') {
       const live = liveTranslations.media[item.id];
       const trans = MEDIA_TRANSLATIONS_EN[item.title];
@@ -552,10 +568,14 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
         ...item,
         title: live?.titleEn || trans?.title || getCachedTranslation(item.title, item.title),
         date: translateDate(trans?.date || item.date),
+        location: resolvedLocation ? (live?.locationEn || getCachedTranslation(resolvedLocation, resolvedLocation)) : '',
         description: live?.descEn || trans?.description || getCachedTranslation(item.description, item.description)
       };
     }
-    return item;
+    return {
+      ...item,
+      location: resolvedLocation
+    };
   });
 
   const rawProjects = (projects && projects.length > 0)
@@ -1265,22 +1285,41 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
               )}
             </div>
 
-            {/* Date Tag */}
-            {activeSelectedMedia.date && (
-              <span style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                fontSize: '0.8rem',
-                color: 'var(--tfn-orange)',
-                fontWeight: '600',
-                backgroundColor: 'rgba(255, 100, 10, 0.1)',
-                padding: '0.3rem 0.8rem',
-                borderRadius: '999px',
-                marginBottom: '0.75rem'
-              }}>
-                <Calendar size={13} /> {activeSelectedMedia.date}
-              </span>
+            {/* Date & Location Tags */}
+            {(activeSelectedMedia.date || activeSelectedMedia.location) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
+                {activeSelectedMedia.date && (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    fontSize: '0.8rem',
+                    color: 'var(--tfn-orange)',
+                    fontWeight: '600',
+                    backgroundColor: 'rgba(255, 100, 10, 0.1)',
+                    padding: '0.3rem 0.8rem',
+                    borderRadius: '999px'
+                  }}>
+                    <Calendar size={13} /> {activeSelectedMedia.date}
+                  </span>
+                )}
+                {activeSelectedMedia.location && (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    fontSize: '0.8rem',
+                    color: 'var(--tfn-blue)',
+                    fontWeight: '600',
+                    backgroundColor: 'rgba(17, 57, 150, 0.1)',
+                    padding: '0.3rem 0.8rem',
+                    borderRadius: '999px',
+                    border: '1px solid rgba(17, 57, 150, 0.18)'
+                  }}>
+                    <MapPin size={13} /> {activeSelectedMedia.location}
+                  </span>
+                )}
+              </div>
             )}
 
             {/* Event Title */}

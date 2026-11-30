@@ -14,6 +14,7 @@ class Media(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, index=True, nullable=True)
     date = Column(String, nullable=True)
+    location = Column(String, nullable=True)
     image_url = Column(String, nullable=True)
     description = Column(String, nullable=True)
 

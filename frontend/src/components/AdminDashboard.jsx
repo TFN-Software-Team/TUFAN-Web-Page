@@ -144,7 +144,15 @@ export default function AdminDashboard() {
 
   // Forms State
   const [newProject, setNewProject] = useState({ title: '', description: '' });
-  const [newMedia, setNewMedia] = useState({ title: '', imageUrl: '', description: '', date: '' });
+  const [newMedia, setNewMedia] = useState({ title: '', imageUrl: '', description: '', date: '', location: '' });
+  const [mediaLocations, setMediaLocations] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('site_media_locations') || '{}');
+      return saved && typeof saved === 'object' ? saved : {};
+    } catch {
+      return {};
+    }
+  });
 
   // Last Modified State
   const [lastModified, setLastModified] = useState({
@@ -317,6 +325,15 @@ export default function AdminDashboard() {
           const merged = mergeContactInfo(parsedContact, parsedSocial);
           setContactInfo(merged);
           localStorage.setItem('site_contact_info', JSON.stringify(merged));
+        }
+        if (settingsMap.site_media_locations) {
+          try {
+            const parsedLocs = JSON.parse(settingsMap.site_media_locations);
+            if (parsedLocs && typeof parsedLocs === 'object') {
+              setMediaLocations(parsedLocs);
+              localStorage.setItem('site_media_locations', JSON.stringify(parsedLocs));
+            }
+          } catch { /* ignore */ }
         }
         if (settingsMap.site_apps_open !== undefined) {
           const isOpen = settingsMap.site_apps_open === 'true';
@@ -909,11 +926,12 @@ export default function AdminDashboard() {
         title: media.title || '',
         imageUrl: media.imageUrl || '',
         description: media.description || '',
-        date: media.date || ''
+        date: media.date || '',
+        location: media.location || mediaLocations[String(media.id)] || ''
       });
     } else {
       setEditingMedia(null);
-      setNewMedia({ title: '', imageUrl: '', description: '', date: '' });
+      setNewMedia({ title: '', imageUrl: '', description: '', date: '', location: '' });
     }
     setShowMediaModal(true);
   };
@@ -978,12 +996,28 @@ export default function AdminDashboard() {
 
         if (res.ok) {
           success = true;
+          const savedMedia = await res.json().catch(() => null);
+          const targetId = savedMedia?.id ?? editingMedia?.id;
+          if (targetId !== undefined && targetId !== null) {
+            const updatedLocs = { ...mediaLocations };
+            const locVal = (newMedia.location || '').trim();
+            if (locVal) {
+              updatedLocs[String(targetId)] = locVal;
+            } else {
+              delete updatedLocs[String(targetId)];
+            }
+            setMediaLocations(updatedLocs);
+            localStorage.setItem('site_media_locations', JSON.stringify(updatedLocs));
+            await saveSettingToApi('site_media_locations', JSON.stringify(updatedLocs));
+          }
+
           // Canlı İngilizce çeviriyi önbelleğe al
           if (newMedia.title) translateToEn(newMedia.title);
           if (newMedia.description) translateToEn(newMedia.description);
+          if (newMedia.location) translateToEn(newMedia.location);
 
           setShowMediaModal(false);
-          setNewMedia({ title: '', date: '', imageUrl: '', description: '' });
+          setNewMedia({ title: '', date: '', location: '', imageUrl: '', description: '' });
           setEditingMedia(null);
           await fetchMediaItems();
           updateLastModified('media');
@@ -1363,15 +1397,31 @@ export default function AdminDashboard() {
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Tarih / Dönem (Opsiyonel)</label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Örn: Mayıs 2025"
-                value={newMedia.date}
-                onChange={(e) => setNewMedia({ ...newMedia, date: e.target.value })}
-              />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label className="form-label">Tarih / Dönem (Opsiyonel)</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Örn: Mayıs 2025"
+                  value={newMedia.date}
+                  onChange={(e) => setNewMedia({ ...newMedia, date: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group" style={{ margin: 0 }}>
+                <label className="form-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <MapPin size={14} style={{ color: 'var(--tfn-blue)' }} />
+                  <span>Etkinlik Konumu (Opsiyonel)</span>
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Örn: Kocaeli Körfez Pisti / Akdeniz Ünv."
+                  value={newMedia.location}
+                  onChange={(e) => setNewMedia({ ...newMedia, location: e.target.value })}
+                />
+              </div>
             </div>
 
             <div className="form-group">
@@ -1908,11 +1958,16 @@ export default function AdminDashboard() {
                     </div>
 
                     <div style={{ flex: '1 1 200px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
                         <h3 style={{ fontSize: '1.1rem', margin: 0 }}>{item.title}</h3>
                         {item.date && (
                           <span style={{ fontSize: '0.75rem', color: 'var(--tfn-orange)', backgroundColor: 'rgba(255, 100, 10, 0.1)', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: '600' }}>
                             {item.date}
+                          </span>
+                        )}
+                        {(item.location || mediaLocations[String(item.id)]) && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: 'var(--tfn-blue)', backgroundColor: 'rgba(17, 57, 150, 0.1)', padding: '0.15rem 0.55rem', borderRadius: '999px', fontWeight: '600' }}>
+                            <MapPin size={11} /> {item.location || mediaLocations[String(item.id)]}
                           </span>
                         )}
                       </div>

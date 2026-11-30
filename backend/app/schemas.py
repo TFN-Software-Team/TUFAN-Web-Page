@@ -33,6 +33,7 @@ class Project(ProjectBase):
 class MediaBase(BaseModel):
     title: Optional[str] = None
     date: Optional[str] = None
+    location: Optional[str] = None
     image_url: Optional[str] = None
     imageUrl: Optional[str] = None
     description: Optional[str] = None
