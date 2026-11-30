@@ -45,3 +45,4 @@ export function mergeContactInfo(contactData, legacySocialData) {
 
   return merged;
 }
+
