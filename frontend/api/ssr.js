@@ -40,9 +40,9 @@ async function fetchBootstrapData() {
     return bootstrapRes.data;
   }
 
-  // 2. Fallback: /bootstrap/ henüz canlı backend'de yoksa (örn. preview branch)
+  // 2. Fallback: /bootstrap/ henüz canlı backend'de yoksa veya hata verdiyse
   // mevcut endpoint'leri paralel çekip aynı yapıyı oluştur
-  if (bootstrapRes.status === 404 || bootstrapRes.status === 405) {
+  if (!bootstrapRes.ok) {
     const [settingsRes, projectsRes, mediaRes, sponsorsRes] = await Promise.all([
       fetchJsonWithTimeout(`${BACKEND_URL}/settings/`),
       fetchJsonWithTimeout(`${BACKEND_URL}/projeler/`),

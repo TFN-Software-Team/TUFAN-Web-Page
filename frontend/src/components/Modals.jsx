@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Lock, ArrowLeft } from 'lucide-react';
+import { X, Lock, ArrowLeft, Mail, ExternalLink, MapPin } from 'lucide-react';
 import API_BASE from '../config';
+import { DEFAULT_CONTACT_INFO, mergeContactInfo, buildInstagramDmUrl, buildInfoMailtoUrl } from '../utils/contactInfo';
 
 const CLASS_OPTIONS = ['Hazırlık', '1', '2', '3', '4', '5', '6', 'Yüksek Lisans', 'Diğer'];
 const CLASS_OPTIONS_EN = ['Prep', '1', '2', '3', '4', '5', '6', 'Graduate', 'Other'];
 const MAX_CHARS = 3000;
 
-export default function Modals({ activeModal, onClose, onLoginSuccess, lang }) {
+export default function Modals({ activeModal, onClose, onLoginSuccess, appsOpen: appsOpenProp, lang }) {
   const classOptions = lang === 'tr' ? CLASS_OPTIONS : CLASS_OPTIONS_EN;
 
   const t = {
@@ -16,6 +17,16 @@ export default function Modals({ activeModal, onClose, onLoginSuccess, lang }) {
     password: lang === 'tr' ? 'Şifre' : 'Password',
     loginBtn: lang === 'tr' ? 'Giriş Yap' : 'Sign In',
     wrongCredentials: lang === 'tr' ? 'Hatalı kullanıcı adı veya şifre!' : 'Incorrect username or password!',
+
+    // Info modal (when applications are closed)
+    infoTitle: lang === 'tr' ? 'Takım Hakkında Daha Fazla Bilgi Al' : 'Learn More About the Team',
+    infoDesc: lang === 'tr'
+      ? 'TUFAN Elektromobil Takımı, projelerimiz, sponsorluk veya gelecek dönem alımları hakkında bilgi almak için bize Instagram DM veya e-posta üzerinden doğrudan ulaşabilirsiniz.'
+      : 'Reach out to us directly via Instagram DM or email to learn more about the TUFAN Electric Vehicle Team, our projects, sponsorships, or upcoming recruitment.',
+    instagramDmTitle: lang === 'tr' ? 'Instagram DM ile Ulaş' : 'Message via Instagram DM',
+    instagramDmSub: lang === 'tr' ? '@tufanelektromobil mesaj kutusunu aç' : 'Open @tufanelektromobil direct messages',
+    emailBtnTitle: lang === 'tr' ? 'E-posta Gönder' : 'Send an Email',
+    goToContact: lang === 'tr' ? 'İletişim & Laboratuvar Konumuna Git' : 'Go to Contact & Lab Location',
 
     // Application modal
     appTitle: lang === 'tr' ? 'Takım Başvuru Formu' : 'Team Application Form',
@@ -105,7 +116,24 @@ export default function Modals({ activeModal, onClose, onLoginSuccess, lang }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
 
-  const appsOpen = localStorage.getItem('site_apps_open') !== 'false';
+  const appsOpen = typeof appsOpenProp === 'boolean'
+    ? appsOpenProp
+    : localStorage.getItem('site_apps_open') === 'true';
+
+  let contactInfo = DEFAULT_CONTACT_INFO;
+  try {
+    const ssrSettings = typeof window !== 'undefined' ? window.__INITIAL_DATA__?.settings : null;
+    const rawContact = ssrSettings?.site_contact_info || localStorage.getItem('site_contact_info');
+    const rawSocial = ssrSettings?.site_social_links || localStorage.getItem('site_social_links');
+    contactInfo = mergeContactInfo(
+      rawContact ? JSON.parse(rawContact) : null,
+      rawSocial ? JSON.parse(rawSocial) : null
+    );
+  } catch {
+    contactInfo = DEFAULT_CONTACT_INFO;
+  }
+  const instagramDmUrl = buildInstagramDmUrl(contactInfo.instagram);
+  const infoMailtoUrl = buildInfoMailtoUrl(contactInfo.email, lang);
 
   const DEFAULT_TEAMS = [
     { id: 1, name: 'Batarya Ekibi', active: true },
@@ -343,7 +371,7 @@ export default function Modals({ activeModal, onClose, onLoginSuccess, lang }) {
       <div
         className="modal-content"
         onClick={(e) => e.stopPropagation()}
-        style={activeModal === 'application' ? { maxWidth: '800px' } : { maxWidth: '400px' }}
+        style={activeModal === 'application' ? { maxWidth: '800px' } : activeModal === 'info' ? { maxWidth: '480px' } : { maxWidth: '400px' }}
       >
         {/* Top Navigation Bar with Back Button */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
@@ -439,16 +467,102 @@ export default function Modals({ activeModal, onClose, onLoginSuccess, lang }) {
           </div>
         )}
 
+        {activeModal === 'info' && (
+          <div className="animate-fade-in">
+            <h2 className="section-title" style={{ fontSize: '1.65rem', marginBottom: '0.85rem' }}>{t.infoTitle}</h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.65', marginBottom: '1.5rem' }}>
+              {t.infoDesc}
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              <a
+                href={instagramDmUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-channel-card"
+                style={{ padding: '1.1rem 1.25rem' }}
+              >
+                <div
+                  className="contact-icon-badge"
+                  style={{ width: '44px', height: '44px', backgroundColor: 'rgba(225, 48, 108, 0.12)', color: '#e1306c' }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                  </svg>
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: '700', fontSize: '0.98rem', color: 'var(--text-primary)' }}>
+                    {t.instagramDmTitle}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                    {t.instagramDmSub}
+                  </div>
+                </div>
+                <ExternalLink size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+              </a>
+
+              <a
+                href={infoMailtoUrl}
+                className="contact-channel-card"
+                style={{ padding: '1.1rem 1.25rem' }}
+              >
+                <div
+                  className="contact-icon-badge"
+                  style={{ width: '44px', height: '44px', backgroundColor: 'rgba(255, 100, 10, 0.12)', color: 'var(--tfn-orange)' }}
+                >
+                  <Mail size={20} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: '700', fontSize: '0.98rem', color: 'var(--text-primary)' }}>
+                    {t.emailBtnTitle}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
+                    {contactInfo.email}
+                  </div>
+                </div>
+                <ExternalLink size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+              </a>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => {
+                onClose();
+                setTimeout(() => {
+                  const el = document.getElementById('contact');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }, 80);
+              }}
+              style={{ width: '100%', marginTop: '1.25rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}
+            >
+              <MapPin size={15} />
+              <span>{t.goToContact}</span>
+            </button>
+          </div>
+        )}
+
         {activeModal === 'application' && (
           <div className="animate-fade-in">
             <h2 className="section-title" style={{ fontSize: '2rem', marginBottom: '2rem' }}>{t.appTitle}</h2>
 
             {!appsOpen ? (
-              <div style={{ textAlign: 'center', padding: '3rem 0' }}>
-                <Lock size={48} style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', opacity: 0.5 }} />
+              <div style={{ textAlign: 'center', padding: '2rem 0' }}>
+                <Lock size={44} style={{ color: 'var(--text-secondary)', marginBottom: '1.25rem', opacity: 0.5 }} />
                 <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>{t.appsClosedTitle}</h3>
-                <p style={{ color: 'var(--text-secondary)' }}>{t.appsClosedDesc}</p>
-                <button onClick={onClose} className="btn btn-outline" style={{ marginTop: '2rem' }}>{t.close}</button>
+                <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto 1.5rem auto' }}>{t.appsClosedDesc}</p>
+                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <a href={instagramDmUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <span>{t.instagramDmTitle}</span>
+                    <ExternalLink size={14} />
+                  </a>
+                  <a href={infoMailtoUrl} className="btn btn-outline" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Mail size={15} />
+                    <span>{t.emailBtnTitle}</span>
+                  </a>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleApplicationSubmit} noValidate>

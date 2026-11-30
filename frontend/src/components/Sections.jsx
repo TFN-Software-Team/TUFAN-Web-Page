@@ -142,7 +142,7 @@ function getServerInitialData() {
   return data && typeof data === 'object' ? data : null;
 }
 
-export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lang, mediaRefreshKey = 0 }) {
+export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onOpenInfoModal, appsOpen = false, onAppsOpenChange, lang, mediaRefreshKey = 0 }) {
   const ssrData = getServerInitialData();
   const ssrSettings = ssrData?.settings || {};
 
@@ -218,6 +218,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
     subsystems: lang === 'tr' ? 'Geliştirilen Alt Sistemler' : 'Developed Subsystems',
     highlights: lang === 'tr' ? 'Öne Çıkan Mühendislik Başarıları' : 'Key Engineering Highlights',
     applyForProject: lang === 'tr' ? 'Takıma Katıl / Başvuru Yap' : 'Join the Team / Apply',
+    learnMoreTeam: lang === 'tr' ? 'Takım Hakkında Daha Fazla Bilgi Al' : 'Learn More About the Team',
     mediaTitle: lang === 'tr' ? 'Medya & Etkinlikler' : 'Media & Events',
     noMedia: lang === 'tr' ? 'Henüz medya öğesi bulunmamaktadır.' : 'No media items available yet.',
     sponsorsTitle: lang === 'tr' ? 'Sponsorlarımız & Destekçilerimiz' : 'Sponsors & Supporters',
@@ -305,6 +306,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
       }
       if (settingsMap.site_apps_open !== undefined) {
         localStorage.setItem('site_apps_open', settingsMap.site_apps_open);
+        if (onAppsOpenChange) onAppsOpenChange(settingsMap.site_apps_open === 'true');
       }
       if (settingsMap.site_teams) {
         localStorage.setItem('site_teams', settingsMap.site_teams);
@@ -1624,7 +1626,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
 
             {/* Actions */}
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)' }}>
-              {onOpenApplicationModal && (
+              {appsOpen && onOpenApplicationModal ? (
                 <button
                   className="btn btn-primary"
                   onClick={() => {
@@ -1640,6 +1642,23 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
                 >
                   <Users size={16} />
                   <span>{t.applyForProject}</span>
+                </button>
+              ) : onOpenInfoModal && (
+                <button
+                  className="btn btn-primary"
+                  onClick={() => {
+                    onOpenInfoModal();
+                  }}
+                  style={{
+                    flex: '1 1 220px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem'
+                  }}
+                >
+                  <Mail size={16} />
+                  <span>{t.learnMoreTeam}</span>
                 </button>
               )}
               <button
