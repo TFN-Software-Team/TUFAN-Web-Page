@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Moon, Sun, LogOut, X } from 'lucide-react';
 
 
-export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, isAdmin, onLogout, lang, onLangChange }) {
+export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpenInfoModal, appsOpen = false, isAdmin, onLogout, lang, onLangChange }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -14,6 +14,7 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, isAdm
     sponsors: lang === 'tr' ? 'Sponsorlarımız' : 'Sponsors',
     contact: lang === 'tr' ? 'İletişim' : 'Contact',
     joinTeam: lang === 'tr' ? 'Takıma Katıl' : 'Join the Team',
+    learnMore: lang === 'tr' ? 'Daha Fazla Bilgi Al' : 'Learn More',
     logout: lang === 'tr' ? 'Çıkış Yap' : 'Sign Out',
     toggleTheme: lang === 'tr' ? 'Tema Değiştir' : 'Toggle Theme',
     toggleMenu: lang === 'tr' ? 'Menüyü aç/kapat' : 'Toggle menu',
@@ -159,7 +160,11 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, isAdm
                 <a href="#media" className="nav-link">{t.media}</a>
                 <a href="#sponsors" className="nav-link">{t.sponsors}</a>
                 <a href="#contact" className="nav-link">{t.contact}</a>
-                <button onClick={onOpenApplicationModal} className="btn btn-primary">{t.joinTeam}</button>
+                {appsOpen ? (
+                  <button onClick={onOpenApplicationModal} className="btn btn-primary">{t.joinTeam}</button>
+                ) : (
+                  <button onClick={onOpenInfoModal} className="btn btn-primary">{t.learnMore}</button>
+                )}
               </>
             ) : (
               <button onClick={onLogout} className="btn btn-outline" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -220,13 +225,23 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, isAdm
             <a href="#media" className="nav-mobile-link" onClick={closeMobile}>{t.media}</a>
             <a href="#sponsors" className="nav-mobile-link" onClick={closeMobile}>{t.sponsors}</a>
             <a href="#contact" className="nav-mobile-link" onClick={closeMobile}>{t.contact}</a>
-            <button
-              onClick={() => { onOpenApplicationModal(); closeMobile(); }}
-              className="btn btn-primary"
-              style={{ fontSize: '1rem', padding: '0.85rem 2rem' }}
-            >
-              {t.joinTeam}
-            </button>
+            {appsOpen ? (
+              <button
+                onClick={() => { onOpenApplicationModal(); closeMobile(); }}
+                className="btn btn-primary"
+                style={{ fontSize: '1rem', padding: '0.85rem 2rem' }}
+              >
+                {t.joinTeam}
+              </button>
+            ) : (
+              <button
+                onClick={() => { onOpenInfoModal(); closeMobile(); }}
+                className="btn btn-primary"
+                style={{ fontSize: '1rem', padding: '0.85rem 2rem' }}
+              >
+                {t.learnMore}
+              </button>
+            )}
 
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginTop: '1rem' }}>
               <LangToggle mobile />

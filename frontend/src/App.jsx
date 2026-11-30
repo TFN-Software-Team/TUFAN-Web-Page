@@ -10,6 +10,12 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [lang, setLang] = useState('tr');
   const [mediaRefreshKey, setMediaRefreshKey] = useState(0);
+  const [appsOpen, setAppsOpen] = useState(() => {
+    if (typeof window !== 'undefined' && window.__INITIAL_DATA__?.settings?.site_apps_open !== undefined) {
+      return window.__INITIAL_DATA__.settings.site_apps_open === 'true';
+    }
+    return localStorage.getItem('site_apps_open') === 'true';
+  });
 
   const openAdminModal = () => {
     if (window.location.hash !== '#admin-login') {
@@ -25,9 +31,16 @@ export default function App() {
     setActiveModal('application');
   };
 
+  const openInfoModal = () => {
+    if (window.location.hash !== '#info') {
+      window.history.pushState({ modal: 'info' }, '', '#info');
+    }
+    setActiveModal('info');
+  };
+
   const closeModal = () => {
     const hash = window.location.hash;
-    if (hash === '#apply' || hash === '#admin-login') {
+    if (hash === '#apply' || hash === '#admin-login' || hash === '#info') {
       window.history.back();
     } else {
       setActiveModal(null);
@@ -42,6 +55,8 @@ export default function App() {
         setActiveModal('application');
       } else if (hash === '#admin-login') {
         setActiveModal('admin');
+      } else if (hash === '#info') {
+        setActiveModal('info');
       } else {
         setActiveModal(null);
       }
@@ -77,7 +92,8 @@ export default function App() {
   const handleLogout = () => {
     localStorage.removeItem('admin_token');
     setIsAdmin(false);
-    // Admin panelinden çıkışta medyayı yeniden yükle
+    setAppsOpen(localStorage.getItem('site_apps_open') === 'true');
+    // Admin panelinden çıkışta verileri yeniden yükle
     setMediaRefreshKey(prev => prev + 1);
   };
 
@@ -132,6 +148,8 @@ export default function App() {
       <Navbar
         onOpenAdminModal={openAdminModal}
         onOpenApplicationModal={openApplicationModal}
+        onOpenInfoModal={openInfoModal}
+        appsOpen={appsOpen}
         isAdmin={isAdmin}
         onLogout={handleLogout}
         lang={lang}
@@ -145,6 +163,9 @@ export default function App() {
           <Sections
             onOpenAdminModal={openAdminModal}
             onOpenApplicationModal={openApplicationModal}
+            onOpenInfoModal={openInfoModal}
+            appsOpen={appsOpen}
+            onAppsOpenChange={setAppsOpen}
             lang={lang}
             mediaRefreshKey={mediaRefreshKey}
           />
@@ -155,6 +176,7 @@ export default function App() {
         activeModal={activeModal}
         onClose={closeModal}
         onLoginSuccess={handleLoginSuccess}
+        appsOpen={appsOpen}
         lang={lang}
       />
     </>

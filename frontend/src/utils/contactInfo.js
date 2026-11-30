@@ -15,6 +15,29 @@ export function getSafeExternalUrl(url) {
   return /^https?:\/\//i.test(trimmed) ? trimmed : '';
 }
 
+export function buildInstagramDmUrl(instagramUrl) {
+  const safeUrl = getSafeExternalUrl(instagramUrl) || DEFAULT_CONTACT_INFO.instagram;
+  try {
+    const parsed = new URL(safeUrl);
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    const handle = segments[0];
+    if (handle && /^[a-zA-Z0-9._]+$/.test(handle)) {
+      return `https://ig.me/m/${handle}`;
+    }
+  } catch {
+    // fallback to profile URL
+  }
+  return safeUrl;
+}
+
+export function buildInfoMailtoUrl(email, lang = 'tr') {
+  const addr = (email && email.trim()) || DEFAULT_CONTACT_INFO.email;
+  const subject = lang === 'en'
+    ? 'Inquiry About TUFAN Electric Vehicle Team'
+    : 'TUFAN Elektromobil Takımı Hakkında Bilgi Talebi';
+  return `mailto:${addr}?subject=${encodeURIComponent(subject)}`;
+}
+
 export function buildMapsEmbedUrl(contact) {
   const c = contact || DEFAULT_CONTACT_INFO;
   const query = c.plusCode

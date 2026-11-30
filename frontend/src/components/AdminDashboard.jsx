@@ -120,7 +120,7 @@ export default function AdminDashboard() {
 
   const [appsOpen, setAppsOpen] = useState(() => {
     const saved = localStorage.getItem('site_apps_open');
-    return saved === null ? true : saved === 'true';
+    return saved === 'true';
   });
 
   const [teams, setTeams] = useState(() => {
