@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Camera, Calendar, ArrowRight } from 'lucide-react';
+import { Camera, Calendar, MapPin, ArrowRight } from 'lucide-react';
 
 export default function MediaMarquee({ items = [], onSelectMedia, dragHint = '← Drag to explore →', lang = 'tr' }) {
   const containerRef = useRef(null);
@@ -253,7 +253,24 @@ export default function MediaMarquee({ items = [], onSelectMedia, dragHint = '�
                 }}>
                   {item.title}
                 </h4>
-                
+
+                {item.location && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    fontSize: '0.74rem',
+                    color: 'var(--text-secondary)',
+                    marginBottom: '6px',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis'
+                  }}>
+                    <MapPin size={11} style={{ color: 'var(--tfn-blue)', flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.location}</span>
+                  </div>
+                )}
+
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',

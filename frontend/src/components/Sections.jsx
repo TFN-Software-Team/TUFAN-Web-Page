@@ -3,13 +3,14 @@ import {
   Users, ShieldCheck, Cpu, X, Calendar, Camera, Settings,
   Monitor, Megaphone, Wrench, Zap, BatteryCharging,
   Trophy, CheckCircle2, Gauge, Layers, Sparkles, ChevronRight, ArrowLeft,
-  Award, Building2, ExternalLink
+  Award, Building2, ExternalLink, Mail, MapPin, Navigation, Copy, Check
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import API_BASE from '../config';
 import MediaMarquee from './MediaMarquee';
 import { translateToEn, getCachedTranslation, translateDate } from '../utils/translator';
 import { isSponsorExpired, normalizeSponsor } from '../utils/sponsorDate';
+import { DEFAULT_CONTACT_INFO, mergeContactInfo, buildMapsEmbedUrl, getSafeExternalUrl } from '../utils/contactInfo';
 
 const DEFAULT_FEATURE_CARDS_TR = [
   { id: 1, title: 'Disiplinler Arası Ekip Çalışması', description: 'Mühendislik, yazılım ve tasarım alanlarında yetkin öğrencilerle geleceğin araçlarını tasarlıyoruz.' },
@@ -160,6 +161,12 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
   const [mediaItems, setMediaItems] = useState(() =>
     Array.isArray(ssrData?.media) ? ssrData.media : []
   );
+  const [mediaLocations, setMediaLocations] = useState(() => {
+    const fromSsr = safeParseJson(ssrSettings.site_media_locations, null);
+    if (fromSsr && typeof fromSsr === 'object') return fromSsr;
+    const fromLocal = safeParseJson(localStorage.getItem('site_media_locations'), null);
+    return fromLocal && typeof fromLocal === 'object' ? fromLocal : {};
+  });
   const [sponsors, setSponsors] = useState(() => {
     if (Array.isArray(ssrData?.sponsors) && ssrData.sponsors.length > 0) {
       return ssrData.sponsors.map(normalizeSponsor).filter(Boolean);
@@ -178,6 +185,15 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
     const fromLocal = safeParseJson(localStorage.getItem('site_social_links'), null);
     return fromLocal && typeof fromLocal === 'object' ? fromLocal : DEFAULT_SOCIAL_LINKS;
   });
+  const [contactInfo, setContactInfo] = useState(() => {
+    const ssrContact = safeParseJson(ssrSettings.site_contact_info, null);
+    const ssrSocial = safeParseJson(ssrSettings.site_social_links, null);
+    if (ssrContact || ssrSocial) return mergeContactInfo(ssrContact, ssrSocial);
+    const localContact = safeParseJson(localStorage.getItem('site_contact_info'), null);
+    const localSocial = safeParseJson(localStorage.getItem('site_social_links'), null);
+    return mergeContactInfo(localContact, localSocial);
+  });
+  const [emailCopied, setEmailCopied] = useState(false);
   const [featureCards, setFeatureCards] = useState(() => {
     const fromSsr = safeParseJson(ssrSettings.site_feature_cards, null);
     if (Array.isArray(fromSsr)) return fromSsr;
@@ -214,6 +230,25 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
       : 'As the TUFAN Electric Vehicle Team, we welcome valued sponsors and supporters to join us on our electric vehicle journey.',
     contactLinkedin: lang === 'tr' ? 'LinkedIn üzerinden İletişime Geçin' : 'Contact via LinkedIn',
     contactInstagram: lang === 'tr' ? 'Instagram üzerinden Ulaşın' : 'Reach Us on Instagram',
+    contactTitle: lang === 'tr' ? 'İletişim' : 'Contact Us',
+    contactSubtitle: lang === 'tr'
+      ? 'Sponsorluk, teknik iş birlikleri veya takımımız hakkında her türlü soru için bize doğrudan ulaşabilirsiniz.'
+      : 'Reach out to us directly for sponsorships, technical collaborations, or any questions about our team.',
+    emailLabel: lang === 'tr' ? 'E-posta' : 'Email',
+    emailAction: lang === 'tr' ? 'E-posta Gönder' : 'Send Email',
+    copyEmail: lang === 'tr' ? 'Kopyala' : 'Copy',
+    copiedEmail: lang === 'tr' ? 'Kopyalandı' : 'Copied',
+    instagramDesc: lang === 'tr' ? 'Güncel paylaşımlar ve etkinlikler' : 'Latest updates and events',
+    linkedinDesc: lang === 'tr' ? 'Kurumsal iletişim ve sponsorluk' : 'Corporate inquiries & sponsorships',
+    labLocationTitle: lang === 'tr' ? 'Laboratuvar Konumumuz' : 'Our Laboratory Location',
+    openInMaps: lang === 'tr' ? "Google Haritalar'da Aç / Yol Tarifi" : 'Open in Google Maps / Directions',
+    footerQuickLinks: lang === 'tr' ? 'Hızlı Bağlantılar' : 'Quick Links',
+    footerContactTitle: lang === 'tr' ? 'İletişim Kanallarımız' : 'Contact Channels',
+    footerTeamDesc: lang === 'tr'
+      ? 'Akdeniz Üniversitesi bünyesinde yerli ve milli elektrikli araç teknolojileri geliştiren mühendislik takımı.'
+      : 'Interdisciplinary engineering team developing domestic electric vehicle technologies at Akdeniz University.',
+    aboutNav: lang === 'tr' ? 'Hakkımızda' : 'About Us',
+    sponsorsNav: lang === 'tr' ? 'Sponsorlarımız' : 'Sponsors',
     dragHint: lang === 'tr' ? 'Sürükleyerek inceleyin' : 'Drag to explore',
     noDescription: lang === 'tr' ? 'Bu etkinlik hakkında henüz ayrıntılı bir açıklama eklenmemiş.' : 'No detailed description has been added for this event yet.',
     close: lang === 'tr' ? 'Kapat' : 'Close',
@@ -250,6 +285,22 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
         if (parsed && typeof parsed === 'object') {
           setSocialLinks(parsed);
           localStorage.setItem('site_social_links', settingsMap.site_social_links);
+        }
+      }
+      if (settingsMap.site_contact_info || settingsMap.site_social_links) {
+        const parsedContact = safeParseJson(settingsMap.site_contact_info, null);
+        const parsedSocial = safeParseJson(settingsMap.site_social_links, null);
+        const merged = mergeContactInfo(parsedContact, parsedSocial);
+        setContactInfo(merged);
+        if (settingsMap.site_contact_info) {
+          localStorage.setItem('site_contact_info', settingsMap.site_contact_info);
+        }
+      }
+      if (settingsMap.site_media_locations) {
+        const parsedLocs = safeParseJson(settingsMap.site_media_locations, null);
+        if (parsedLocs && typeof parsedLocs === 'object') {
+          setMediaLocations(parsedLocs);
+          localStorage.setItem('site_media_locations', settingsMap.site_media_locations);
         }
       }
       if (settingsMap.site_apps_open !== undefined) {
@@ -434,9 +485,11 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
       });
 
       const mediaPromises = mediaItems.map(async (item) => {
+        const rawLocation = item.location || mediaLocations[String(item.id)] || '';
         const titleEn = await translateToEn(item.title);
         const descEn = await translateToEn(item.description);
-        return { id: item.id, titleEn, descEn };
+        const locationEn = rawLocation ? await translateToEn(rawLocation) : '';
+        return { id: item.id, titleEn, descEn, locationEn };
       });
 
       try {
@@ -474,7 +527,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
     runAutoTranslations();
 
     return () => { isMounted = false; };
-  }, [lang, heroTitle1, heroTitle2, siteText, featureCards, projects, mediaItems]);
+  }, [lang, heroTitle1, heroTitle2, siteText, featureCards, projects, mediaItems, mediaLocations]);
 
   const PROJECT_TRANSLATIONS_EN = {
     'TUFAN Elektromobil v1': DEFAULT_PROJECTS_EN[0],
@@ -507,6 +560,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
   });
 
   const displayMediaItems = mediaItems.map(item => {
+    const resolvedLocation = item.location || mediaLocations[String(item.id)] || '';
     if (lang === 'en') {
       const live = liveTranslations.media[item.id];
       const trans = MEDIA_TRANSLATIONS_EN[item.title];
@@ -514,10 +568,14 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
         ...item,
         title: live?.titleEn || trans?.title || getCachedTranslation(item.title, item.title),
         date: translateDate(trans?.date || item.date),
+        location: resolvedLocation ? (live?.locationEn || getCachedTranslation(resolvedLocation, resolvedLocation)) : '',
         description: live?.descEn || trans?.description || getCachedTranslation(item.description, item.description)
       };
     }
-    return item;
+    return {
+      ...item,
+      location: resolvedLocation
+    };
   });
 
   const rawProjects = (projects && projects.length > 0)
@@ -629,7 +687,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
       }
 
       // Scroll position restoration when returning to sections
-      if (hash === '#projects' || hash === '#media' || hash === '#sponsors') {
+      if (hash === '#projects' || hash === '#media' || hash === '#sponsors' || hash === '#contact') {
         const savedScroll = sessionStorage.getItem('scroll_before_modal');
         if (savedScroll) {
           window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'smooth' });
@@ -967,6 +1025,202 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
         );
       })()}
 
+      {/* Contact & Lab Location Section */}
+      {(() => {
+        const safeInstagram = getSafeExternalUrl(contactInfo.instagram || socialLinks.instagram);
+        const safeLinkedin = getSafeExternalUrl(contactInfo.linkedin || socialLinks.linkedin);
+        const safeMapsUrl = getSafeExternalUrl(contactInfo.mapsUrl) || DEFAULT_CONTACT_INFO.mapsUrl;
+        const embedUrl = buildMapsEmbedUrl(contactInfo);
+        const emailAddr = contactInfo.email || DEFAULT_CONTACT_INFO.email;
+
+        const handleCopyEmail = async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            await navigator.clipboard.writeText(emailAddr);
+            setEmailCopied(true);
+            setTimeout(() => setEmailCopied(false), 2000);
+          } catch {
+            window.location.href = `mailto:${emailAddr}`;
+          }
+        };
+
+        return (
+          <section id="contact" className="section reveal" style={{ borderTop: '1px solid var(--border-color)', paddingTop: '6rem', minHeight: 'auto' }}>
+            <div style={{ marginBottom: '2.5rem' }}>
+              <h2 style={{ fontSize: 'clamp(1.6rem, 4vw, 2.5rem)', marginBottom: '1.25rem', color: 'var(--text-primary)' }}>
+                {t.contactTitle}
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '1.05rem', maxWidth: '640px', margin: 0 }}>
+                {t.contactSubtitle}
+              </p>
+            </div>
+
+            <div className="contact-layout">
+              {/* Left Column: Direct Communication Channels */}
+              <div className="contact-channels-stack">
+                {/* Email Card */}
+                <a href={`mailto:${emailAddr}`} className="contact-channel-card">
+                  <div
+                    className="contact-icon-badge"
+                    style={{ backgroundColor: 'rgba(255, 100, 10, 0.12)', color: 'var(--tfn-orange)' }}
+                  >
+                    <Mail size={22} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                      {t.emailLabel}
+                    </div>
+                    <div style={{ fontSize: '1.02rem', fontWeight: '700', color: 'var(--text-primary)', wordBreak: 'break-all' }}>
+                      {emailAddr}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="btn btn-outline"
+                    title={emailCopied ? t.copiedEmail : t.copyEmail}
+                    style={{ padding: '0.4rem 0.7rem', fontSize: '0.78rem', gap: '0.35rem', flexShrink: 0 }}
+                  >
+                    {emailCopied ? <Check size={14} style={{ color: '#10b981' }} /> : <Copy size={14} />}
+                    <span>{emailCopied ? t.copiedEmail : t.copyEmail}</span>
+                  </button>
+                </a>
+
+                {/* LinkedIn Card */}
+                {safeLinkedin && (
+                  <a
+                    href={safeLinkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="contact-channel-card"
+                  >
+                    <div
+                      className="contact-icon-badge"
+                      style={{ backgroundColor: 'rgba(10, 102, 194, 0.12)', color: '#0a66c2' }}
+                    >
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                      </svg>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        LinkedIn
+                      </div>
+                      <div style={{ fontSize: '1.02rem', fontWeight: '700', color: 'var(--text-primary)' }}>
+                        Akdeniz TUFAN Elektromobil
+                      </div>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                        {t.linkedinDesc}
+                      </div>
+                    </div>
+                    <ExternalLink size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+                  </a>
+                )}
+
+                {/* Instagram Card */}
+                {safeInstagram && (
+                  <a
+                    href={safeInstagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="contact-channel-card"
+                  >
+                    <div
+                      className="contact-icon-badge"
+                      style={{ backgroundColor: 'rgba(225, 48, 108, 0.12)', color: '#e1306c' }}
+                    >
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                      </svg>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        Instagram
+                      </div>
+                      <div style={{ fontSize: '1.02rem', fontWeight: '700', color: 'var(--text-primary)' }}>
+                        @tufanelektromobil
+                      </div>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                        {t.instagramDesc}
+                      </div>
+                    </div>
+                    <ExternalLink size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+                  </a>
+                )}
+              </div>
+
+              {/* Right Column: Lab Location & Clickable Google Maps Redirect */}
+              <div className="contact-location-card">
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.85rem' }}>
+                    <div
+                      className="contact-icon-badge"
+                      style={{ backgroundColor: 'rgba(17, 57, 150, 0.12)', color: 'var(--tfn-blue)' }}
+                    >
+                      <MapPin size={22} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.78rem', fontWeight: '700', color: 'var(--tfn-orange)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                        {t.labLocationTitle}
+                      </div>
+                      <h3 style={{ fontSize: '1.2rem', margin: 0, color: 'var(--text-primary)' }}>
+                        {contactInfo.labName || DEFAULT_CONTACT_INFO.labName}
+                      </h3>
+                    </div>
+                  </div>
+
+                  <address style={{ fontStyle: 'normal', marginBottom: '0.85rem' }}>
+                    <a
+                      href={safeMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', display: 'inline-block' }}
+                      className="site-footer-link"
+                    >
+                      <span>{contactInfo.address || DEFAULT_CONTACT_INFO.address}</span>
+                    </a>
+                    {contactInfo.plusCode && (
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', opacity: 0.8, marginTop: '0.35rem' }}>
+                        Plus Code: {contactInfo.plusCode}
+                      </div>
+                    )}
+                  </address>
+                </div>
+
+                {/* Embedded Interactive Map Preview */}
+                <div className="contact-map-frame">
+                  <iframe
+                    title={`${contactInfo.labName || 'Tufan Electromobile'} Google Maps`}
+                    src={embedUrl}
+                    width="100%"
+                    height="100%"
+                    style={{ border: 0, display: 'block' }}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                  />
+                </div>
+
+                <a
+                  href={safeMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                  style={{ width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                >
+                  <Navigation size={16} />
+                  <span>{t.openInMaps}</span>
+                  <ExternalLink size={15} />
+                </a>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
       {/* Media Item Detail Modal */}
       {activeSelectedMedia && (
         <div className="modal-overlay active" onClick={closeMedia}>
@@ -1031,22 +1285,41 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
               )}
             </div>
 
-            {/* Date Tag */}
-            {activeSelectedMedia.date && (
-              <span style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                fontSize: '0.8rem',
-                color: 'var(--tfn-orange)',
-                fontWeight: '600',
-                backgroundColor: 'rgba(255, 100, 10, 0.1)',
-                padding: '0.3rem 0.8rem',
-                borderRadius: '999px',
-                marginBottom: '0.75rem'
-              }}>
-                <Calendar size={13} /> {activeSelectedMedia.date}
-              </span>
+            {/* Date & Location Tags */}
+            {(activeSelectedMedia.date || activeSelectedMedia.location) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
+                {activeSelectedMedia.date && (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    fontSize: '0.8rem',
+                    color: 'var(--tfn-orange)',
+                    fontWeight: '600',
+                    backgroundColor: 'rgba(255, 100, 10, 0.1)',
+                    padding: '0.3rem 0.8rem',
+                    borderRadius: '999px'
+                  }}>
+                    <Calendar size={13} /> {activeSelectedMedia.date}
+                  </span>
+                )}
+                {activeSelectedMedia.location && (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    fontSize: '0.8rem',
+                    color: 'var(--tfn-blue)',
+                    fontWeight: '600',
+                    backgroundColor: 'rgba(17, 57, 150, 0.1)',
+                    padding: '0.3rem 0.8rem',
+                    borderRadius: '999px',
+                    border: '1px solid rgba(17, 57, 150, 0.18)'
+                  }}>
+                    <MapPin size={13} /> {activeSelectedMedia.location}
+                  </span>
+                )}
+              </div>
             )}
 
             {/* Event Title */}
@@ -1388,30 +1661,87 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, lan
         </div>
       )}
 
-      {/* Footer */}
-      <footer style={{ padding: '4rem 0 2rem 0', borderTop: '1px solid var(--border-color)', marginTop: '4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
-        <div style={{ fontWeight: '700', fontSize: '1.2rem', letterSpacing: '-0.05em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <img src="/tufan.jpg" alt="TUFAN" className="logo-themed" style={{ height: '28px', width: '28px', objectFit: 'contain', borderRadius: '50%' }} />
-          TUFAN
-        </div>
+      {/* Footer with Contact Channels */}
+      {(() => {
+        const footerInstagram = getSafeExternalUrl(contactInfo.instagram || socialLinks.instagram);
+        const footerLinkedin = getSafeExternalUrl(contactInfo.linkedin || socialLinks.linkedin);
+        const footerMapsUrl = getSafeExternalUrl(contactInfo.mapsUrl) || DEFAULT_CONTACT_INFO.mapsUrl;
+        const footerEmail = contactInfo.email || DEFAULT_CONTACT_INFO.email;
 
-        <div style={{ display: 'flex', gap: '1.5rem' }}>
-          <a href={socialLinks.instagram} target="_blank" rel="noreferrer" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textDecoration: 'none' }}>Instagram</a>
-          <a href={socialLinks.linkedin} target="_blank" rel="noreferrer" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textDecoration: 'none' }}>LinkedIn</a>
-        </div>
+        return (
+          <footer className="site-footer">
+            <div className="site-footer-grid">
+              {/* Brand & Summary */}
+              <div>
+                <div style={{ fontWeight: '800', fontSize: '1.25rem', letterSpacing: '-0.05em', display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.85rem' }}>
+                  <img src="/tufan.jpg" alt="TUFAN" className="logo-themed" style={{ height: '32px', width: '32px', objectFit: 'contain', borderRadius: '50%' }} />
+                  <span>TUFAN</span>
+                </div>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: '1.65', margin: 0, maxWidth: '340px' }}>
+                  {t.footerTeamDesc}
+                </p>
+              </div>
 
-        <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <span>{t.rights}</span>
-          <button
-            onClick={onOpenAdminModal}
-            style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text-secondary)', opacity: 0.15, cursor: 'pointer', fontSize: '0.8rem', transition: 'opacity 0.2s ease' }}
-            onMouseEnter={(e) => e.target.style.opacity = 0.7}
-            onMouseLeave={(e) => e.target.style.opacity = 0.15}
-          >
-            {t.adminLogin}
-          </button>
-        </div>
-      </footer>
+              {/* Quick Section Links */}
+              <div>
+                <h4 style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-primary)', marginBottom: '1rem' }}>
+                  {t.footerQuickLinks}
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <a href="#about" className="site-footer-link">{t.aboutNav}</a>
+                  <a href="#projects" className="site-footer-link">{t.projectsTitle}</a>
+                  <a href="#media" className="site-footer-link">{t.mediaTitle}</a>
+                  <a href="#sponsors" className="site-footer-link">{t.sponsorsNav}</a>
+                  <a href="#contact" className="site-footer-link">{t.contactTitle}</a>
+                </div>
+              </div>
+
+              {/* Contact Channels */}
+              <div>
+                <h4 style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-primary)', marginBottom: '1rem' }}>
+                  {t.footerContactTitle}
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                  <a href={`mailto:${footerEmail}`} className="site-footer-link">
+                    <Mail size={15} style={{ color: 'var(--tfn-orange)', flexShrink: 0 }} />
+                    <span style={{ wordBreak: 'break-all' }}>{footerEmail}</span>
+                  </a>
+                  <a href={footerMapsUrl} target="_blank" rel="noopener noreferrer" className="site-footer-link" style={{ alignItems: 'flex-start' }}>
+                    <MapPin size={15} style={{ color: 'var(--tfn-blue)', flexShrink: 0, marginTop: '0.2rem' }} />
+                    <span>{contactInfo.address || DEFAULT_CONTACT_INFO.address}</span>
+                  </a>
+                  <div style={{ display: 'flex', gap: '1.15rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
+                    {footerLinkedin && (
+                      <a href={footerLinkedin} target="_blank" rel="noopener noreferrer" className="site-footer-link" style={{ fontWeight: '600' }}>
+                        <span>LinkedIn</span>
+                        <ExternalLink size={13} />
+                      </a>
+                    )}
+                    {footerInstagram && (
+                      <a href={footerInstagram} target="_blank" rel="noopener noreferrer" className="site-footer-link" style={{ fontWeight: '600' }}>
+                        <span>Instagram</span>
+                        <ExternalLink size={13} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="site-footer-bottom">
+              <span>{t.rights}</span>
+              <button
+                onClick={onOpenAdminModal}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text-secondary)', opacity: 0.2, cursor: 'pointer', fontSize: '0.8rem', transition: 'opacity 0.2s ease' }}
+                onMouseEnter={(e) => e.target.style.opacity = 0.75}
+                onMouseLeave={(e) => e.target.style.opacity = 0.2}
+              >
+                {t.adminLogin}
+              </button>
+            </div>
+          </footer>
+        );
+      })()}
     </div>
   );
 }

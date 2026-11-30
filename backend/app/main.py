@@ -26,6 +26,11 @@ with engine.connect() as conn:
         conn.commit()
     except Exception:
         pass
+    try:
+        conn.execute(text("ALTER TABLE media ADD COLUMN location VARCHAR;"))
+        conn.commit()
+    except Exception:
+        pass
 
 # Rate Limiter (IP bazlı istek sınırlaması)
 limiter = Limiter(key_func=get_remote_address)
@@ -170,6 +175,7 @@ def get_bootstrap_data(db: Session = Depends(get_db)):
             "id": m.id,
             "title": m.title,
             "date": m.date,
+            "location": m.location,
             "image_url": m.image_url,
             "imageUrl": m.image_url,
             "description": m.description,
@@ -262,6 +268,7 @@ def medyala_listele(db: Session = Depends(get_db)):
             "id": item.id,
             "title": item.title,
             "date": item.date,
+            "location": item.location,
             "image_url": item.image_url,
             "imageUrl": item.image_url,
             "description": item.description
@@ -276,6 +283,7 @@ def medya_olustur(medya: schemas.MediaCreate, db: Session = Depends(get_db)):
     yeni_medya = models.Media(
         title=m_dict.get("title"),
         date=m_dict.get("date"),
+        location=m_dict.get("location"),
         image_url=img,
         description=m_dict.get("description")
     )
@@ -286,6 +294,7 @@ def medya_olustur(medya: schemas.MediaCreate, db: Session = Depends(get_db)):
         "id": yeni_medya.id,
         "title": yeni_medya.title,
         "date": yeni_medya.date,
+        "location": yeni_medya.location,
         "image_url": yeni_medya.image_url,
         "imageUrl": yeni_medya.image_url,
         "description": yeni_medya.description
@@ -300,6 +309,7 @@ def medya_guncelle(media_id: int, medya: schemas.MediaCreate, db: Session = Depe
     m_dict = medya.model_dump()
     if "title" in m_dict and m_dict["title"] is not None: db_medya.title = m_dict["title"]
     if "date" in m_dict and m_dict["date"] is not None: db_medya.date = m_dict["date"]
+    if "location" in m_dict and m_dict["location"] is not None: db_medya.location = m_dict["location"]
     if "description" in m_dict and m_dict["description"] is not None: db_medya.description = m_dict["description"]
     img = m_dict.get("imageUrl") or m_dict.get("image_url")
     if img is not None: db_medya.image_url = img
@@ -310,6 +320,7 @@ def medya_guncelle(media_id: int, medya: schemas.MediaCreate, db: Session = Depe
         "id": db_medya.id,
         "title": db_medya.title,
         "date": db_medya.date,
+        "location": db_medya.location,
         "image_url": db_medya.image_url,
         "imageUrl": db_medya.image_url,
         "description": db_medya.description

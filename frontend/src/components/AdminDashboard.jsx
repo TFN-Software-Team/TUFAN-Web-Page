@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, ChevronLeft, Download, X, Trash2, Edit, Save, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Upload, Image as ImageIcon, FileText, FileSpreadsheet, FileCode, FileImage, Printer, Sparkles, Award, Calendar, Building2, ExternalLink } from 'lucide-react';
+import { Plus, ChevronLeft, Download, X, Trash2, Edit, Save, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Upload, Image as ImageIcon, FileText, FileSpreadsheet, FileCode, FileImage, Printer, Sparkles, Award, Calendar, Building2, ExternalLink, Mail, MapPin } from 'lucide-react';
 import API_BASE from '../config';
 import { translateToEn } from '../utils/translator';
 import {
@@ -10,6 +10,7 @@ import {
   getEndOfCurrentYear,
   normalizeSponsor
 } from '../utils/sponsorDate';
+import { DEFAULT_CONTACT_INFO, mergeContactInfo } from '../utils/contactInfo';
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('about');
@@ -95,28 +96,16 @@ export default function AdminDashboard() {
   ];
 
   const [mediaItems, setMediaItems] = useState([]);
-  const [socialLinks, setSocialLinks] = useState(() => {
+  const [contactInfo, setContactInfo] = useState(() => {
     try {
-      const saved = localStorage.getItem('site_social_links');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.instagram === 'https://instagram.com/tufan') {
-          parsed.instagram = 'https://www.instagram.com/tufanelektromobil?igsh=bW0zemZ0YW9tNXM2';
-        }
-        if (parsed.linkedin === 'https://linkedin.com/company/tufan') {
-          parsed.linkedin = 'https://www.linkedin.com/company/akdeniz-tufan-elektromobil/';
-        }
-        localStorage.setItem('site_social_links', JSON.stringify(parsed));
-        return parsed;
-      }
-    } catch (e) {
-      console.error(e);
+      const savedContact = JSON.parse(localStorage.getItem('site_contact_info') || 'null');
+      const savedSocial = JSON.parse(localStorage.getItem('site_social_links') || 'null');
+      return mergeContactInfo(savedContact, savedSocial);
+    } catch {
+      return { ...DEFAULT_CONTACT_INFO };
     }
-    return {
-      instagram: 'https://www.instagram.com/tufanelektromobil?igsh=bW0zemZ0YW9tNXM2',
-      linkedin: 'https://www.linkedin.com/company/akdeniz-tufan-elektromobil/'
-    };
   });
+  const [contactSavedNotice, setContactSavedNotice] = useState(false);
   const [featureCards, setFeatureCards] = useState(() => JSON.parse(localStorage.getItem('site_feature_cards')) || [
     { id: 1, title: 'Bütünleşik Altyapı', description: 'Farklı disiplinlerden gelen yetenekleri tek bir sistem altında birleştirerek yüksek performanslı bir ağ oluşturuyoruz.' },
     { id: 2, title: 'İleri Teknoloji', description: 'Modern framework\'ler ve ölçeklenebilir mimariler ile sektörel standartlarda ürünler geliştiriyoruz.' },
@@ -155,7 +144,15 @@ export default function AdminDashboard() {
 
   // Forms State
   const [newProject, setNewProject] = useState({ title: '', description: '' });
-  const [newMedia, setNewMedia] = useState({ title: '', imageUrl: '', description: '', date: '' });
+  const [newMedia, setNewMedia] = useState({ title: '', imageUrl: '', description: '', date: '', location: '' });
+  const [mediaLocations, setMediaLocations] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('site_media_locations') || '{}');
+      return saved && typeof saved === 'object' ? saved : {};
+    } catch {
+      return {};
+    }
+  });
 
   // Last Modified State
   const [lastModified, setLastModified] = useState({
@@ -322,7 +319,22 @@ export default function AdminDashboard() {
         if (settingsMap.site_hero_title1) setHeroTitle1(settingsMap.site_hero_title1);
         if (settingsMap.site_hero_title2) setHeroTitle2(settingsMap.site_hero_title2);
         if (settingsMap.site_feature_cards) setFeatureCards(JSON.parse(settingsMap.site_feature_cards));
-        if (settingsMap.site_social_links) setSocialLinks(JSON.parse(settingsMap.site_social_links));
+        if (settingsMap.site_contact_info || settingsMap.site_social_links) {
+          const parsedContact = settingsMap.site_contact_info ? JSON.parse(settingsMap.site_contact_info) : null;
+          const parsedSocial = settingsMap.site_social_links ? JSON.parse(settingsMap.site_social_links) : null;
+          const merged = mergeContactInfo(parsedContact, parsedSocial);
+          setContactInfo(merged);
+          localStorage.setItem('site_contact_info', JSON.stringify(merged));
+        }
+        if (settingsMap.site_media_locations) {
+          try {
+            const parsedLocs = JSON.parse(settingsMap.site_media_locations);
+            if (parsedLocs && typeof parsedLocs === 'object') {
+              setMediaLocations(parsedLocs);
+              localStorage.setItem('site_media_locations', JSON.stringify(parsedLocs));
+            }
+          } catch { /* ignore */ }
+        }
         if (settingsMap.site_apps_open !== undefined) {
           const isOpen = settingsMap.site_apps_open === 'true';
           setAppsOpen(isOpen);
@@ -757,9 +769,18 @@ export default function AdminDashboard() {
 
   const handleSaveSocial = async (e) => {
     e.preventDefault();
-    localStorage.setItem('site_social_links', JSON.stringify(socialLinks));
-    await saveSettingToApi('site_social_links', JSON.stringify(socialLinks));
+    const cleaned = mergeContactInfo(contactInfo, null);
+    const syncedSocial = { instagram: cleaned.instagram, linkedin: cleaned.linkedin };
+    setContactInfo(cleaned);
+    localStorage.setItem('site_contact_info', JSON.stringify(cleaned));
+    localStorage.setItem('site_social_links', JSON.stringify(syncedSocial));
+    await Promise.all([
+      saveSettingToApi('site_contact_info', JSON.stringify(cleaned)),
+      saveSettingToApi('site_social_links', JSON.stringify(syncedSocial))
+    ]);
     updateLastModified('social');
+    setContactSavedNotice(true);
+    setTimeout(() => setContactSavedNotice(false), 2500);
   };
 
   const toggleAppsOpen = async () => {
@@ -905,11 +926,12 @@ export default function AdminDashboard() {
         title: media.title || '',
         imageUrl: media.imageUrl || '',
         description: media.description || '',
-        date: media.date || ''
+        date: media.date || '',
+        location: media.location || mediaLocations[String(media.id)] || ''
       });
     } else {
       setEditingMedia(null);
-      setNewMedia({ title: '', imageUrl: '', description: '', date: '' });
+      setNewMedia({ title: '', imageUrl: '', description: '', date: '', location: '' });
     }
     setShowMediaModal(true);
   };
@@ -974,12 +996,28 @@ export default function AdminDashboard() {
 
         if (res.ok) {
           success = true;
+          const savedMedia = await res.json().catch(() => null);
+          const targetId = savedMedia?.id ?? editingMedia?.id;
+          if (targetId !== undefined && targetId !== null) {
+            const updatedLocs = { ...mediaLocations };
+            const locVal = (newMedia.location || '').trim();
+            if (locVal) {
+              updatedLocs[String(targetId)] = locVal;
+            } else {
+              delete updatedLocs[String(targetId)];
+            }
+            setMediaLocations(updatedLocs);
+            localStorage.setItem('site_media_locations', JSON.stringify(updatedLocs));
+            await saveSettingToApi('site_media_locations', JSON.stringify(updatedLocs));
+          }
+
           // Canlı İngilizce çeviriyi önbelleğe al
           if (newMedia.title) translateToEn(newMedia.title);
           if (newMedia.description) translateToEn(newMedia.description);
+          if (newMedia.location) translateToEn(newMedia.location);
 
           setShowMediaModal(false);
-          setNewMedia({ title: '', date: '', imageUrl: '', description: '' });
+          setNewMedia({ title: '', date: '', location: '', imageUrl: '', description: '' });
           setEditingMedia(null);
           await fetchMediaItems();
           updateLastModified('media');
@@ -1359,15 +1397,31 @@ export default function AdminDashboard() {
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Tarih / Dönem (Opsiyonel)</label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Örn: Mayıs 2025"
-                value={newMedia.date}
-                onChange={(e) => setNewMedia({ ...newMedia, date: e.target.value })}
-              />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label className="form-label">Tarih / Dönem (Opsiyonel)</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Örn: Mayıs 2025"
+                  value={newMedia.date}
+                  onChange={(e) => setNewMedia({ ...newMedia, date: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group" style={{ margin: 0 }}>
+                <label className="form-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <MapPin size={14} style={{ color: 'var(--tfn-blue)' }} />
+                  <span>Etkinlik Konumu (Opsiyonel)</span>
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Örn: Kocaeli Körfez Pisti / Akdeniz Ünv."
+                  value={newMedia.location}
+                  onChange={(e) => setNewMedia({ ...newMedia, location: e.target.value })}
+                />
+              </div>
             </div>
 
             <div className="form-group">
@@ -1727,7 +1781,7 @@ export default function AdminDashboard() {
         <button onClick={() => setActiveTab('projects')} className={`btn ${activeTab === 'projects' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'projects' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Projeler</button>
         <button onClick={() => setActiveTab('media')} className={`btn ${activeTab === 'media' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'media' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Medya</button>
         <button onClick={() => setActiveTab('sponsors')} className={`btn ${activeTab === 'sponsors' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'sponsors' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Sponsorlar</button>
-        <button onClick={() => setActiveTab('social')} className={`btn ${activeTab === 'social' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'social' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Sosyal Medya</button>
+        <button onClick={() => setActiveTab('social')} className={`btn ${activeTab === 'social' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'social' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>İletişim</button>
         <button onClick={() => setActiveTab('applications')} className={`btn ${activeTab === 'applications' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'applications' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Gelen Başvurular</button>
       </div>
 
@@ -1904,11 +1958,16 @@ export default function AdminDashboard() {
                     </div>
 
                     <div style={{ flex: '1 1 200px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
                         <h3 style={{ fontSize: '1.1rem', margin: 0 }}>{item.title}</h3>
                         {item.date && (
                           <span style={{ fontSize: '0.75rem', color: 'var(--tfn-orange)', backgroundColor: 'rgba(255, 100, 10, 0.1)', padding: '0.15rem 0.5rem', borderRadius: '999px', fontWeight: '600' }}>
                             {item.date}
+                          </span>
+                        )}
+                        {(item.location || mediaLocations[String(item.id)]) && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: 'var(--tfn-blue)', backgroundColor: 'rgba(17, 57, 150, 0.1)', padding: '0.15rem 0.55rem', borderRadius: '999px', fontWeight: '600' }}>
+                            <MapPin size={11} /> {item.location || mediaLocations[String(item.id)]}
                           </span>
                         )}
                       </div>
@@ -2080,27 +2139,118 @@ export default function AdminDashboard() {
           );
         })()}
 
-        {/* --- SOCIAL TAB --- */}
+        {/* --- CONTACT & SOCIAL TAB --- */}
         {activeTab === 'social' && (
           <div className="animate-fade-in">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', margin: 0 }}>Sosyal Medya Linkleri</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <h2 style={{ fontSize: '1.5rem', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                <MapPin size={22} style={{ color: 'var(--tfn-orange)' }} />
+                <span>İletişim & Lab Konumu</span>
+              </h2>
               {lastModified.social && (
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-secondary)', padding: '0.3rem 0.7rem', borderRadius: '999px', border: '1px solid var(--border-color)' }}>
                   <Clock size={12} /> Son değişiklik: {lastModified.social}
                 </span>
               )}
             </div>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+              Buradaki bilgiler hem sitedeki "İletişim" bölümünde hem de sayfanın en altındaki iletişim kanalları alanında otomatik olarak güncellenir.
+            </p>
             <form onSubmit={handleSaveSocial}>
-              <div className="form-group">
-                <label className="form-label">Instagram URL</label>
-                <input type="url" className="form-input" value={socialLinks.instagram} onChange={(e) => setSocialLinks({ ...socialLinks, instagram: e.target.value })} />
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label className="form-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <Mail size={14} style={{ color: 'var(--tfn-orange)' }} /> E-posta Adresi
+                  </label>
+                  <input
+                    type="email"
+                    className="form-input"
+                    required
+                    value={contactInfo.email}
+                    onChange={(e) => setContactInfo({ ...contactInfo, email: e.target.value })}
+                    placeholder="akdenizefficiency@gmail.com"
+                  />
+                </div>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label className="form-label">LinkedIn URL</label>
+                  <input
+                    type="url"
+                    className="form-input"
+                    value={contactInfo.linkedin}
+                    onChange={(e) => setContactInfo({ ...contactInfo, linkedin: e.target.value })}
+                    placeholder="https://www.linkedin.com/company/..."
+                  />
+                </div>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label className="form-label">Instagram URL</label>
+                  <input
+                    type="url"
+                    className="form-input"
+                    value={contactInfo.instagram}
+                    onChange={(e) => setContactInfo({ ...contactInfo, instagram: e.target.value })}
+                    placeholder="https://www.instagram.com/..."
+                  />
+                </div>
               </div>
-              <div className="form-group">
-                <label className="form-label">LinkedIn URL</label>
-                <input type="url" className="form-input" value={socialLinks.linkedin} onChange={(e) => setSocialLinks({ ...socialLinks, linkedin: e.target.value })} />
+
+              <div style={{ padding: '1.25rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-color)', marginBottom: '1.5rem' }}>
+                <h3 style={{ fontSize: '1.05rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <MapPin size={17} style={{ color: 'var(--tfn-blue)' }} /> Laboratuvar Konum Bilgileri
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Konum / Laboratuvar Adı</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={contactInfo.labName}
+                      onChange={(e) => setContactInfo({ ...contactInfo, labName: e.target.value })}
+                      placeholder="Tufan Electromobile"
+                    />
+                  </div>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label className="form-label">Google Plus Code</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={contactInfo.plusCode}
+                      onChange={(e) => setContactInfo({ ...contactInfo, plusCode: e.target.value })}
+                      placeholder="VJWX+JM Konyaaltı, Antalya"
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Açık Adres</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={contactInfo.address}
+                    onChange={(e) => setContactInfo({ ...contactInfo, address: e.target.value })}
+                    placeholder="Mühendislik Fakültesi Laboratuvarları, Akdeniz Ünv., 07070 Konyaaltı/Antalya"
+                  />
+                </div>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label className="form-label">Google Haritalar Linki (Tıklanınca Yönlendirir)</label>
+                  <input
+                    type="url"
+                    className="form-input"
+                    value={contactInfo.mapsUrl}
+                    onChange={(e) => setContactInfo({ ...contactInfo, mapsUrl: e.target.value })}
+                    placeholder="https://www.google.com/maps/..."
+                  />
+                </div>
               </div>
-              <button type="submit" className="btn btn-primary">Kaydet</button>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <button type="submit" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Save size={16} /> Kaydet
+                </button>
+                {contactSavedNotice && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.85rem', fontWeight: '600', color: '#10b981' }}>
+                    <CheckCircle size={16} /> İletişim bilgileri kaydedildi!
+                  </span>
+                )}
+              </div>
             </form>
           </div>
         )}
