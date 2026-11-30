@@ -14,21 +14,16 @@ from .database import SessionLocal, engine
 # Veritabanı tablolarını otomatik oluştur
 models.Base.metadata.create_all(bind=engine)
 
-# Mevcut tabloya 'admin_note' ve 'team' sütunlarını otomatik ekleme (Migration yerine basit çözüm)
-with engine.connect() as conn:
+# Mevcut tablolara eksik sütunları ayrı transaction'larda güvenle ekle
+# (PostgreSQL'de bir hata aynı transaction'daki sonraki ALTER TABLE komutlarını iptal eder)
+for _migration_sql in (
+    "ALTER TABLE applications ADD COLUMN admin_note VARCHAR;",
+    "ALTER TABLE applications ADD COLUMN team VARCHAR;",
+    "ALTER TABLE media ADD COLUMN location VARCHAR;",
+):
     try:
-        conn.execute(text("ALTER TABLE applications ADD COLUMN admin_note VARCHAR;"))
-        conn.commit()
-    except Exception:
-        pass
-    try:
-        conn.execute(text("ALTER TABLE applications ADD COLUMN team VARCHAR;"))
-        conn.commit()
-    except Exception:
-        pass
-    try:
-        conn.execute(text("ALTER TABLE media ADD COLUMN location VARCHAR;"))
-        conn.commit()
+        with engine.begin() as conn:
+            conn.execute(text(_migration_sql))
     except Exception:
         pass
 
