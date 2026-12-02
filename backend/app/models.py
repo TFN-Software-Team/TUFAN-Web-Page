@@ -48,3 +48,29 @@ class Sponsor(Base):
     logo_url = Column(String, nullable=True)
     website_url = Column(String, nullable=True)
     end_date = Column(String, nullable=True)  # ISO calendar date: YYYY-MM-DD
+
+class AdminUser(Base):
+    __tablename__ = "admin_users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String, unique=True, index=True, nullable=False)
+    display_name = Column(String, nullable=False)
+    password_hash = Column(String, nullable=False)
+    role_template = Column(String, nullable=False, default="custom")
+    role_label = Column(String, nullable=False, default="Yetkili")
+    permissions = Column(String, nullable=False, default="[]")  # JSON array of permission keys
+    is_active = Column(Integer, nullable=False, default=1)
+    created_at = Column(String, nullable=False)
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    actor_username = Column(String, index=True, nullable=False)
+    actor_name = Column(String, nullable=False)
+    role_label = Column(String, nullable=False)
+    action = Column(String, nullable=False)
+    resource = Column(String, index=True, nullable=False)
+    detail = Column(String, nullable=False)
+    ip_address = Column(String, nullable=True)
+    created_at = Column(String, index=True, nullable=False)

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, ChevronLeft, Download, X, Trash2, Edit, Save, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Upload, Image as ImageIcon, FileText, FileSpreadsheet, FileCode, FileImage, Printer, Sparkles, Award, Calendar, Building2, ExternalLink, Mail, MapPin } from 'lucide-react';
+import { Plus, ChevronLeft, Download, X, Trash2, Edit, Save, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Upload, Image as ImageIcon, FileText, FileSpreadsheet, FileCode, FileImage, Printer, Sparkles, Award, Calendar, Building2, ExternalLink, Mail, MapPin, Shield, History } from 'lucide-react';
 import API_BASE from '../config';
 import { translateToEn } from '../utils/translator';
 import {
@@ -11,9 +11,19 @@ import {
   normalizeSponsor
 } from '../utils/sponsorDate';
 import { DEFAULT_CONTACT_INFO, mergeContactInfo } from '../utils/contactInfo';
+import { getAuthHeaders, hasPermission, PERMISSION_ITEMS } from '../utils/adminAuth';
+import { AdminUsersPanel, AdminAuditLogsPanel } from './AdminAccessPanels';
 
-export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState('about');
+export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
+  const can = (perm) => hasPermission(adminUser, perm);
+  const allowedTabs = PERMISSION_ITEMS.filter(item => can(item.key)).map(item => item.key);
+  const [activeTab, setActiveTab] = useState(() => allowedTabs[0] || 'about');
+
+  useEffect(() => {
+    if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) {
+      setActiveTab(allowedTabs[0]);
+    }
+  }, [adminUser, activeTab]);
 
   // Data States
   const [applications, setApplications] = useState([]);
@@ -217,9 +227,14 @@ export default function AdminDashboard() {
   };
 
   const fetchApplications = async () => {
+    if (!can('applications')) return;
     let apiApps = [];
     try {
-      const res = await fetch(`${API_BASE}/applications/`);
+      const res = await fetch(`${API_BASE}/applications/`, { headers: getAuthHeaders() });
+      if (res.status === 401 && onSessionExpired) {
+        onSessionExpired();
+        return;
+      }
       if (res.ok) apiApps = await res.json();
     } catch (err) {
       console.error('Error fetching applications from API:', err);
@@ -730,11 +745,16 @@ export default function AdminDashboard() {
   // Handlers
   const saveSettingToApi = async (key, value) => {
     try {
-      await fetch(`${API_BASE}/settings/${key}`, {
+      const res = await fetch(`${API_BASE}/settings/${key}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ key, value })
       });
+      if (res.status === 401 && onSessionExpired) {
+        onSessionExpired();
+      } else if (res.status === 403) {
+        alert('Bu ayarı değiştirme yetkiniz bulunmamaktadır.');
+      }
     } catch (err) {
       console.error('Error saving setting:', key, err);
     }
@@ -852,7 +872,7 @@ export default function AdminDashboard() {
       try {
         const res = await fetch(url, {
           method,
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders(true),
           body: JSON.stringify(newProject)
         });
 
@@ -889,12 +909,13 @@ export default function AdminDashboard() {
   const handleDeleteProject = (id) => {
     requestConfirm("Bu projeyi kalıcı olarak silmek istediğinize emin misiniz?", async () => {
       try {
-        const res = await fetch(`${API_BASE}/projeler/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE}/projeler/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
         if (res.ok) {
           await fetchProjects();
           updateLastModified('projects');
         } else {
-          alert('Proje silinirken hata oluştu.');
+          const err = await res.json().catch(() => ({}));
+          alert(err.detail || 'Proje silinirken hata oluştu.');
         }
       } catch (err) {
         alert('Sunucu hatası: Proje silinemedi.');
@@ -905,12 +926,13 @@ export default function AdminDashboard() {
   const handleDeleteAllProjects = () => {
     requestConfirm("Tüm projeleri kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.", async () => {
       try {
-        const res = await fetch(`${API_BASE}/projeler/`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE}/projeler/`, { method: 'DELETE', headers: getAuthHeaders() });
         if (res.ok) {
           await fetchProjects();
           updateLastModified('projects');
         } else {
-          alert('Projeler silinirken hata oluştu.');
+          const err = await res.json().catch(() => ({}));
+          alert(err.detail || 'Projeler silinirken hata oluştu.');
         }
       } catch (err) {
         alert('Sunucu hatası: Projeler silinemedi.');
@@ -990,7 +1012,7 @@ export default function AdminDashboard() {
       try {
         const res = await fetch(url, {
           method,
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders(true),
           body: JSON.stringify(newMedia)
         });
 
@@ -1043,12 +1065,13 @@ export default function AdminDashboard() {
   const handleDeleteMedia = (id) => {
     requestConfirm("Bu medyayı kalıcı olarak silmek istediğinize emin misiniz?", async () => {
       try {
-        const res = await fetch(`${API_BASE}/media/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE}/media/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
         if (res.ok) {
           await fetchMediaItems();
           updateLastModified('media');
         } else {
-          alert('Medya silinirken hata oluştu.');
+          const err = await res.json().catch(() => ({}));
+          alert(err.detail || 'Medya silinirken hata oluştu.');
         }
       } catch (err) {
         alert('Sunucu hatası: Medya silinemedi.');
@@ -1059,12 +1082,13 @@ export default function AdminDashboard() {
   const handleDeleteAllMedia = () => {
     requestConfirm("Tüm medyaları kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.", async () => {
       try {
-        const res = await fetch(`${API_BASE}/media/`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE}/media/`, { method: 'DELETE', headers: getAuthHeaders() });
         if (res.ok) {
           await fetchMediaItems();
           updateLastModified('media');
         } else {
-          alert('Medyalar silinirken hata oluştu.');
+          const err = await res.json().catch(() => ({}));
+          alert(err.detail || 'Medyalar silinirken hata oluştu.');
         }
       } catch (err) {
         alert('Sunucu hatası: Medyalar silinemedi.');
@@ -1172,9 +1196,15 @@ export default function AdminDashboard() {
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify(payload)
       });
+
+      if (res.status === 401 || res.status === 403) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.detail || 'Bu işlem için yetkiniz bulunmamaktadır.');
+        return;
+      }
 
       if (res.ok) {
         const savedItem = normalizeSponsor(await res.json());
@@ -1219,7 +1249,11 @@ export default function AdminDashboard() {
   const handleDeleteSponsor = (id) => {
     requestConfirm("Bu sponsoru kalıcı olarak silmek istediğinize emin misiniz?", async () => {
       try {
-        await fetch(`${API_BASE}/sponsors/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE}/sponsors/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+        if (res.status === 401 || res.status === 403) {
+          alert('Bu işlem için yetkiniz bulunmamaktadır.');
+          return;
+        }
       } catch (err) {
         console.error('Sponsor delete API error:', err);
       }
@@ -1231,7 +1265,11 @@ export default function AdminDashboard() {
   const handleDeleteAllSponsors = () => {
     requestConfirm("Tüm sponsorları kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.", async () => {
       try {
-        await fetch(`${API_BASE}/sponsors/`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE}/sponsors/`, { method: 'DELETE', headers: getAuthHeaders() });
+        if (res.status === 401 || res.status === 403) {
+          alert('Bu işlem için yetkiniz bulunmamaktadır.');
+          return;
+        }
       } catch (err) {
         console.error('Sponsor delete all API error:', err);
       }
@@ -1243,7 +1281,11 @@ export default function AdminDashboard() {
   const handleDeleteApplication = (id) => {
     requestConfirm("Bu başvuruyu kalıcı olarak silmek istediğinize emin misiniz?", async () => {
       try {
-        await fetch(`${API_BASE}/applications/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE}/applications/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+        if (res.status === 401 || res.status === 403) {
+          alert('Bu işlem için yetkiniz bulunmamaktadır.');
+          return;
+        }
       } catch (err) {
         console.error(err);
       }
@@ -1261,7 +1303,11 @@ export default function AdminDashboard() {
   const handleDeleteAllApplications = () => {
     requestConfirm("Tüm başvuruları kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.", async () => {
       try {
-        await fetch(`${API_BASE}/applications/`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE}/applications/`, { method: 'DELETE', headers: getAuthHeaders() });
+        if (res.status === 401 || res.status === 403) {
+          alert('Bu işlem için yetkiniz bulunmamaktadır.');
+          return;
+        }
       } catch (err) {
         console.error(err);
       }
@@ -1316,7 +1362,7 @@ export default function AdminDashboard() {
     try {
       const res = await fetch(`${API_BASE}/applications/${selectedApplication.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ admin_note: adminNote })
       });
       if (res.ok) {
@@ -1773,21 +1819,57 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <h1 style={{ fontSize: 'clamp(1.6rem, 5vw, 2.5rem)', marginBottom: '2rem' }}>Admin Paneli</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+        <div>
+          <h1 style={{ fontSize: 'clamp(1.6rem, 5vw, 2.5rem)', marginBottom: '0.35rem' }}>Admin Paneli</h1>
+          {adminUser && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              <span>Hoş geldin, <strong style={{ color: 'var(--text-primary)' }}>{adminUser.display_name}</strong></span>
+              <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--tfn-orange)', backgroundColor: 'rgba(255, 100, 10, 0.12)', padding: '0.18rem 0.65rem', borderRadius: '999px' }}>
+                {adminUser.role_label}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
 
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem', flexWrap: 'wrap' }}>
-        <button onClick={() => setActiveTab('about')} className={`btn ${activeTab === 'about' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'about' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Biz Kimiz</button>
-        <button onClick={() => setActiveTab('features')} className={`btn ${activeTab === 'features' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'features' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Özellik Kartları</button>
-        <button onClick={() => setActiveTab('projects')} className={`btn ${activeTab === 'projects' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'projects' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Projeler</button>
-        <button onClick={() => setActiveTab('media')} className={`btn ${activeTab === 'media' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'media' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Medya</button>
-        <button onClick={() => setActiveTab('sponsors')} className={`btn ${activeTab === 'sponsors' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'sponsors' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Sponsorlar</button>
-        <button onClick={() => setActiveTab('social')} className={`btn ${activeTab === 'social' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'social' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>İletişim</button>
-        <button onClick={() => setActiveTab('applications')} className={`btn ${activeTab === 'applications' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'applications' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Gelen Başvurular</button>
+      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem', flexWrap: 'wrap' }}>
+        {can('about') && (
+          <button onClick={() => setActiveTab('about')} className={`btn ${activeTab === 'about' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'about' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Biz Kimiz</button>
+        )}
+        {can('features') && (
+          <button onClick={() => setActiveTab('features')} className={`btn ${activeTab === 'features' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'features' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Özellik Kartları</button>
+        )}
+        {can('projects') && (
+          <button onClick={() => setActiveTab('projects')} className={`btn ${activeTab === 'projects' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'projects' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Projeler</button>
+        )}
+        {can('media') && (
+          <button onClick={() => setActiveTab('media')} className={`btn ${activeTab === 'media' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'media' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Medya</button>
+        )}
+        {can('sponsors') && (
+          <button onClick={() => setActiveTab('sponsors')} className={`btn ${activeTab === 'sponsors' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'sponsors' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Sponsorlar</button>
+        )}
+        {can('social') && (
+          <button onClick={() => setActiveTab('social')} className={`btn ${activeTab === 'social' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'social' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>İletişim</button>
+        )}
+        {can('applications') && (
+          <button onClick={() => setActiveTab('applications')} className={`btn ${activeTab === 'applications' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'applications' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Gelen Başvurular</button>
+        )}
+        {can('users') && (
+          <button onClick={() => setActiveTab('users')} className={`btn ${activeTab === 'users' ? 'btn-primary' : 'btn-outline'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', ...(activeTab === 'users' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}) }}>
+            <Shield size={15} /> Yetkililer
+          </button>
+        )}
+        {can('logs') && (
+          <button onClick={() => setActiveTab('logs')} className={`btn ${activeTab === 'logs' ? 'btn-primary' : 'btn-outline'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', ...(activeTab === 'logs' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}) }}>
+            <History size={15} /> İşlem Geçmişi
+          </button>
+        )}
       </div>
 
       <div className="premium-card">
         {/* --- ABOUT TAB --- */}
-        {activeTab === 'about' && (
+        {activeTab === 'about' && can('about') && (
           <div className="animate-fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div>
@@ -1827,7 +1909,7 @@ export default function AdminDashboard() {
         )}
 
         {/* --- FEATURES TAB --- */}
-        {activeTab === 'features' && (
+        {activeTab === 'features' && can('features') && (
           <div className="animate-fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -1867,7 +1949,7 @@ export default function AdminDashboard() {
         )}
 
         {/* --- PROJECTS TAB --- */}
-        {activeTab === 'projects' && (
+        {activeTab === 'projects' && can('projects') && (
           <div className="animate-fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -1912,7 +1994,7 @@ export default function AdminDashboard() {
         )}
 
         {/* --- MEDIA TAB --- */}
-        {activeTab === 'media' && (
+        {activeTab === 'media' && can('media') && (
           <div className="animate-fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -1992,7 +2074,7 @@ export default function AdminDashboard() {
         )}
 
         {/* --- SPONSORS TAB --- */}
-        {activeTab === 'sponsors' && (() => {
+        {activeTab === 'sponsors' && can('sponsors') && (() => {
           const activeCount = sponsors.filter(s => !isSponsorExpired(s.endDate)).length;
           const expiredCount = sponsors.length - activeCount;
 
@@ -2140,7 +2222,7 @@ export default function AdminDashboard() {
         })()}
 
         {/* --- CONTACT & SOCIAL TAB --- */}
-        {activeTab === 'social' && (
+        {activeTab === 'social' && can('social') && (
           <div className="animate-fade-in">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
               <h2 style={{ fontSize: '1.5rem', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -2256,7 +2338,7 @@ export default function AdminDashboard() {
         )}
 
         {/* --- APPLICATIONS TAB --- */}
-        {activeTab === 'applications' && (
+        {activeTab === 'applications' && can('applications') && (
           <div className="animate-fade-in">
             {selectedApplication ? (
               // DETAILED VIEW
@@ -2502,6 +2584,16 @@ export default function AdminDashboard() {
               </div>
             )}
           </div>
+        )}
+
+        {/* --- USERS / RBAC TAB --- */}
+        {activeTab === 'users' && can('users') && (
+          <AdminUsersPanel adminUser={adminUser} onRequestConfirm={requestConfirm} />
+        )}
+
+        {/* --- AUDIT LOGS TAB --- */}
+        {activeTab === 'logs' && can('logs') && (
+          <AdminAuditLogsPanel onRequestConfirm={requestConfirm} />
         )}
       </div>
     </div>

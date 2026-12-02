@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Lock, ArrowLeft, Mail, ExternalLink, MapPin } from 'lucide-react';
 import API_BASE from '../config';
 import { DEFAULT_CONTACT_INFO, mergeContactInfo, buildInstagramDmUrl, buildInfoMailtoUrl } from '../utils/contactInfo';
+import { setStoredAdminSession } from '../utils/adminAuth';
 
 const CLASS_OPTIONS = ['Hazırlık', '1', '2', '3', '4', '5', '6', 'Yüksek Lisans', 'Diğer'];
 const CLASS_OPTIONS_EN = ['Prep', '1', '2', '3', '4', '5', '6', 'Graduate', 'Other'];
@@ -327,11 +328,9 @@ export default function Modals({ activeModal, onClose, onLoginSuccess, appsOpen:
       }
 
       if (res.ok && data.success) {
-        if (data.token) {
-          localStorage.setItem('admin_token', data.token);
-        }
+        setStoredAdminSession(data.token, data.user || null);
         setLoginAttempts(0);
-        if (onLoginSuccess) onLoginSuccess();
+        if (onLoginSuccess) onLoginSuccess(data.user || null);
       } else {
         // Hatalı deneme sayısını artır
         const newAttempts = loginAttempts + 1;
@@ -345,19 +344,10 @@ export default function Modals({ activeModal, onClose, onLoginSuccess, appsOpen:
         alert(msg);
       }
     } catch (err) {
-      console.error('Login backend error, fallback check:', err);
-      if (username === 'admin' && password === 'admin') {
-        setLoginAttempts(0);
-        if (onLoginSuccess) onLoginSuccess();
-      } else {
-        const newAttempts = loginAttempts + 1;
-        setLoginAttempts(newAttempts);
-        if (newAttempts >= 5) {
-          setLoginLocked(true);
-          setLockCountdown(15 * 60);
-        }
-        alert(t.wrongCredentials);
-      }
+      console.error('Login backend error:', err);
+      alert(lang === 'tr'
+        ? 'Sunucuya bağlanılamadı. Lütfen birkaç saniye sonra tekrar deneyin.'
+        : 'Could not reach the authentication server. Please try again in a few seconds.');
     }
   };
 

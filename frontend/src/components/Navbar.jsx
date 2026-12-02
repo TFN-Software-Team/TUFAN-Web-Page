@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Moon, Sun, LogOut, X } from 'lucide-react';
 
 
-export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpenInfoModal, appsOpen = false, isAdmin, onLogout, lang, onLangChange }) {
+export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpenInfoModal, appsOpen = false, isAdmin, adminUser = null, onLogout, lang, onLangChange }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -146,7 +146,13 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
                   <span style={{ fontWeight: '800', lineHeight: '1' }}>TUFAN</span>
                   {isAdmin && <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginLeft: '0.2rem' }}>ADMIN</span>}
                 </div>
-                {!isAdmin && <span style={{ fontSize: '0.65rem', fontWeight: '400', color: 'var(--text-secondary)', letterSpacing: '0.1em' }}>{t.teamSubtitle}</span>}
+                {!isAdmin ? (
+                  <span style={{ fontSize: '0.65rem', fontWeight: '400', color: 'var(--text-secondary)', letterSpacing: '0.1em' }}>{t.teamSubtitle}</span>
+                ) : adminUser?.role_label && (
+                  <span style={{ fontSize: '0.65rem', fontWeight: '600', color: 'var(--tfn-orange)', letterSpacing: '0.04em' }}>
+                    {adminUser.display_name} · {adminUser.role_label}
+                  </span>
+                )}
               </div>
             </a>
           </div>
