@@ -18,6 +18,7 @@ ALL_PERMISSIONS = [
     "projects",
     "media",
     "sponsors",
+    "faq",
     "social",
     "applications",
     "users",
@@ -44,7 +45,7 @@ ROLE_TEMPLATES = {
     },
     "content": {
         "label": "İçerik & Proje Editörü",
-        "permissions": ["about", "features", "projects", "media"],
+        "permissions": ["about", "features", "projects", "media", "faq"],
     },
     "custom": {
         "label": "Özel Yetki",
@@ -64,6 +65,7 @@ SETTING_PERMISSION_MAP = {
     "site_social_links": "social",
     "site_contact_info": "social",
     "site_sponsors": "sponsors",
+    "site_faqs": "faq",
     "site_media_locations": "media",
     "site_apps_open": "applications",
     "site_teams": "applications",
@@ -148,11 +150,22 @@ def parse_permissions_json(raw: str) -> list:
         return []
 
 
-def create_session_token(username: str, is_super_admin: bool, user_id: int = 0) -> str:
+def _password_fingerprint(secret_material: str) -> str:
+    """Tek yönlü kısa parmak izi — şifre değiştiğinde eski token'ları anında geçersiz kılar."""
+    return hashlib.sha256((secret_material or "").encode("utf-8")).hexdigest()[:16]
+
+
+def create_session_token(
+    username: str,
+    is_super_admin: bool,
+    user_id: int = 0,
+    pw_material: str = "",
+) -> str:
     payload = {
         "sub": username,
         "super": bool(is_super_admin),
         "uid": int(user_id),
+        "pwv": _password_fingerprint(pw_material),
         "exp": int(time.time()) + TOKEN_TTL_SECONDS,
     }
     raw_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -231,9 +244,17 @@ def resolve_admin_from_token(token: str, db: Session):
     if not payload:
         return None
     username = payload.get("sub")
+    token_pwv = payload.get("pwv", "")
+    if not token_pwv:
+        return None
     if payload.get("super"):
-        primary_user, _ = get_primary_admin_credentials()
-        if primary_user and hmac.compare_digest(username or "", primary_user):
+        primary_user, primary_pass = get_primary_admin_credentials()
+        if (
+            primary_user
+            and primary_pass
+            and hmac.compare_digest(username or "", primary_user)
+            and hmac.compare_digest(token_pwv, _password_fingerprint(primary_pass))
+        ):
             return build_super_admin_info(primary_user)
         return None
 
@@ -242,6 +263,8 @@ def resolve_admin_from_token(token: str, db: Session):
     if not db_user or not db_user.is_active:
         return None
     if db_user.username != username:
+        return None
+    if not hmac.compare_digest(token_pwv, _password_fingerprint(db_user.password_hash)):
         return None
     return serialize_admin_user(db_user)
 

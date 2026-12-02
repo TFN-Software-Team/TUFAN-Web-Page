@@ -11,6 +11,7 @@ import MediaMarquee from './MediaMarquee';
 import { translateToEn, getCachedTranslation, translateDate } from '../utils/translator';
 import { isSponsorExpired, normalizeSponsor } from '../utils/sponsorDate';
 import { DEFAULT_CONTACT_INFO, mergeContactInfo, buildMapsEmbedUrl, getSafeExternalUrl } from '../utils/contactInfo';
+import { DEFAULT_FAQS_TR, DEFAULT_FAQS_EN, normalizeFaqList } from '../utils/faqData';
 
 const DEFAULT_FEATURE_CARDS_TR = [
   { id: 1, title: 'Disiplinler Arası Ekip Çalışması', description: 'Mühendislik, yazılım ve tasarım alanlarında yetkin öğrencilerle geleceğin araçlarını tasarlıyoruz.' },
@@ -200,6 +201,18 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
     const fromLocal = safeParseJson(localStorage.getItem('site_feature_cards'), null);
     return Array.isArray(fromLocal) ? fromLocal : null;
   });
+  const [faqs, setFaqs] = useState(() => {
+    if (ssrSettings.site_faqs !== undefined) {
+      const fromSsr = safeParseJson(ssrSettings.site_faqs, null);
+      if (Array.isArray(fromSsr)) return normalizeFaqList(fromSsr);
+    }
+    const localRaw = localStorage.getItem('site_faqs');
+    if (localRaw !== null) {
+      const fromLocal = safeParseJson(localRaw, null);
+      if (Array.isArray(fromLocal)) return normalizeFaqList(fromLocal);
+    }
+    return null;
+  });
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [selectedProject, setSelectedProject] = useState(null);
 
@@ -250,6 +263,11 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
       : 'Interdisciplinary engineering team developing domestic electric vehicle technologies at Akdeniz University.',
     aboutNav: lang === 'tr' ? 'Hakkımızda' : 'About Us',
     sponsorsNav: lang === 'tr' ? 'Sponsorlarımız' : 'Sponsors',
+    faqTitle: lang === 'tr' ? 'Sıkça Sorulan Sorular' : 'Frequently Asked Questions',
+    faqSubtitle: lang === 'tr'
+      ? 'Takımımız, başvurular, projelerimiz ve sponsorluk süreçleri hakkında en çok merak edilenler.'
+      : 'Common questions about our team, applications, projects, and sponsorship opportunities.',
+    faqNav: lang === 'tr' ? 'S.S.S.' : 'FAQ',
     dragHint: lang === 'tr' ? 'Sürükleyerek inceleyin' : 'Drag to explore',
     noDescription: lang === 'tr' ? 'Bu etkinlik hakkında henüz ayrıntılı bir açıklama eklenmemiş.' : 'No detailed description has been added for this event yet.',
     close: lang === 'tr' ? 'Kapat' : 'Close',
@@ -302,6 +320,14 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
         if (parsedLocs && typeof parsedLocs === 'object') {
           setMediaLocations(parsedLocs);
           localStorage.setItem('site_media_locations', settingsMap.site_media_locations);
+        }
+      }
+      if (settingsMap.site_faqs !== undefined) {
+        const parsedFaqs = safeParseJson(settingsMap.site_faqs, null);
+        if (Array.isArray(parsedFaqs)) {
+          const cleaned = normalizeFaqList(parsedFaqs);
+          setFaqs(cleaned);
+          localStorage.setItem('site_faqs', JSON.stringify(cleaned));
         }
       }
       if (settingsMap.site_apps_open !== undefined) {
@@ -454,7 +480,8 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
     about: '',
     featureCards: {},
     projects: {},
-    media: {}
+    media: {},
+    faqs: {}
   });
 
   // Admin metinleri değiştirdiğinde İngilizce çevirisini canlı ve otomatik güncelle
@@ -494,12 +521,21 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
         return { id: item.id, titleEn, descEn, locationEn };
       });
 
+      const faqPromises = Array.isArray(faqs)
+        ? faqs.map(async (item) => {
+            const qEn = await translateToEn(item.question);
+            const aEn = await translateToEn(item.answer);
+            return { id: item.id, qEn, aEn };
+          })
+        : [];
+
       try {
-        const [h1, h2, ab, cards, projs, meds] = await Promise.all([
+        const [h1, h2, ab, cards, projs, meds, trFaqs] = await Promise.all([
           p1, p2, pAbout,
           Promise.all(cardPromises),
           Promise.all(projPromises),
-          Promise.all(mediaPromises)
+          Promise.all(mediaPromises),
+          Promise.all(faqPromises)
         ]);
 
         if (!isMounted) return;
@@ -513,13 +549,17 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
         const mdMap = {};
         meds.forEach(m => { mdMap[m.id] = m; });
 
+        const faqMap = {};
+        trFaqs.forEach(f => { faqMap[f.id] = f; });
+
         setLiveTranslations({
           hero1: h1,
           hero2: h2,
           about: ab,
           featureCards: fcMap,
           projects: prMap,
-          media: mdMap
+          media: mdMap,
+          faqs: faqMap
         });
       } catch (err) {
         console.warn('Live translation error:', err);
@@ -529,7 +569,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
     runAutoTranslations();
 
     return () => { isMounted = false; };
-  }, [lang, heroTitle1, heroTitle2, siteText, featureCards, projects, mediaItems, mediaLocations]);
+  }, [lang, heroTitle1, heroTitle2, siteText, featureCards, projects, mediaItems, mediaLocations, faqs]);
 
   const PROJECT_TRANSLATIONS_EN = {
     'TUFAN Elektromobil v1': DEFAULT_PROJECTS_EN[0],
@@ -578,6 +618,25 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
       ...item,
       location: resolvedLocation
     };
+  });
+
+  const displayFaqs = (Array.isArray(faqs) ? faqs : (lang === 'en' ? DEFAULT_FAQS_EN : DEFAULT_FAQS_TR)).map(item => {
+    if (lang === 'en' && Array.isArray(faqs)) {
+      const live = liveTranslations.faqs?.[item.id];
+      const defaultMatch = DEFAULT_FAQS_EN.find(d => d.id === item.id);
+      const trMatch = DEFAULT_FAQS_TR.find(d => d.id === item.id);
+      const isDefaultUnchanged = trMatch && trMatch.question === item.question && trMatch.answer === item.answer;
+      return {
+        ...item,
+        question: isDefaultUnchanged && defaultMatch
+          ? defaultMatch.question
+          : (live?.qEn || getCachedTranslation(item.question, item.question)),
+        answer: isDefaultUnchanged && defaultMatch
+          ? defaultMatch.answer
+          : (live?.aEn || getCachedTranslation(item.answer, item.answer)),
+      };
+    }
+    return item;
   });
 
   const rawProjects = (projects && projects.length > 0)
@@ -689,7 +748,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
       }
 
       // Scroll position restoration when returning to sections
-      if (hash === '#projects' || hash === '#media' || hash === '#sponsors' || hash === '#contact') {
+      if (hash === '#projects' || hash === '#media' || hash === '#sponsors' || hash === '#faq' || hash === '#contact') {
         const savedScroll = sessionStorage.getItem('scroll_before_modal');
         if (savedScroll) {
           window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'smooth' });
@@ -1026,6 +1085,34 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
           </section>
         );
       })()}
+
+      {/* Frequently Asked Questions (FAQ) Section */}
+      {displayFaqs.length > 0 && (
+        <section
+          id="faq"
+          className="section reveal"
+          aria-labelledby="faq-heading"
+          style={{ borderTop: '1px solid var(--border-color)', paddingTop: '6rem', minHeight: 'auto' }}
+        >
+          <div style={{ marginBottom: '2.5rem' }}>
+            <h2 id="faq-heading" style={{ fontSize: 'clamp(1.6rem, 4vw, 2.5rem)', marginBottom: '1.25rem', color: 'var(--text-primary)' }}>
+              {t.faqTitle}
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '1.05rem', maxWidth: '640px', margin: 0 }}>
+              {t.faqSubtitle}
+            </p>
+          </div>
+
+          <div className="faq-accordion">
+            {displayFaqs.map((item) => (
+              <details key={item.id} className="faq-item">
+                <summary className="faq-summary">{item.question}</summary>
+                <div className="faq-answer">{item.answer}</div>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Contact & Lab Location Section */}
       {(() => {
@@ -1711,6 +1798,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
                   <a href="#projects" className="site-footer-link">{t.projectsTitle}</a>
                   <a href="#media" className="site-footer-link">{t.mediaTitle}</a>
                   <a href="#sponsors" className="site-footer-link">{t.sponsorsNav}</a>
+                  <a href="#faq" className="site-footer-link">{t.faqNav}</a>
                   <a href="#contact" className="site-footer-link">{t.contactTitle}</a>
                 </div>
               </div>

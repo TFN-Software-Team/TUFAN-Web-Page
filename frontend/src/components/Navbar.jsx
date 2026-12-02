@@ -12,6 +12,7 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
     projects: lang === 'tr' ? 'Projelerimiz' : 'Our Projects',
     media: lang === 'tr' ? 'Medya & Basın' : 'Media & Press',
     sponsors: lang === 'tr' ? 'Sponsorlarımız' : 'Sponsors',
+    faq: lang === 'tr' ? 'S.S.S.' : 'FAQ',
     contact: lang === 'tr' ? 'İletişim' : 'Contact',
     joinTeam: lang === 'tr' ? 'Takıma Katıl' : 'Join the Team',
     learnMore: lang === 'tr' ? 'Daha Fazla Bilgi Al' : 'Learn More',
@@ -165,6 +166,7 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
                 <a href="#projects" className="nav-link">{t.projects}</a>
                 <a href="#media" className="nav-link">{t.media}</a>
                 <a href="#sponsors" className="nav-link">{t.sponsors}</a>
+                <a href="#faq" className="nav-link">{t.faq}</a>
                 <a href="#contact" className="nav-link">{t.contact}</a>
                 {appsOpen ? (
                   <button onClick={onOpenApplicationModal} className="btn btn-primary">{t.joinTeam}</button>
@@ -230,6 +232,7 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
             <a href="#projects" className="nav-mobile-link" onClick={closeMobile}>{t.projects}</a>
             <a href="#media" className="nav-mobile-link" onClick={closeMobile}>{t.media}</a>
             <a href="#sponsors" className="nav-mobile-link" onClick={closeMobile}>{t.sponsors}</a>
+            <a href="#faq" className="nav-mobile-link" onClick={closeMobile}>{t.faq}</a>
             <a href="#contact" className="nav-mobile-link" onClick={closeMobile}>{t.contact}</a>
             {appsOpen ? (
               <button
