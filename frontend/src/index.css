@@ -65,7 +65,7 @@ body {
   color: var(--text-primary);
   line-height: 1.6;
   transition: background-color 0.3s ease, color 0.3s ease;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   font-size: 1rem;
 }
@@ -121,36 +121,38 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  scroll-margin-top: 6.5rem;
 }
 
 /* Navbar */
 .navbar {
-  position: fixed;
+  position: sticky;
   top: 0;
   left: 0;
   width: 100%;
   z-index: 50;
-  padding: 1.5rem 0;
-  background-color: rgba(255, 255, 255, 0.7);
+  padding: 1rem 0;
+  background-color: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid transparent;
-  transition: all 0.3s ease;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .dark .navbar {
-  background-color: rgba(10, 10, 10, 0.8);
+  background-color: rgba(10, 10, 10, 0.85);
 }
 
 .navbar.scrolled {
-  padding: 1rem 0;
   border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
 }
 
 .nav-container {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
 }
 
 .nav-logo {
@@ -159,11 +161,13 @@ a {
   color: var(--text-primary);
   letter-spacing: -0.05em;
   text-transform: uppercase;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .nav-links {
   display: flex;
-  gap: 2rem;
+  gap: clamp(0.9rem, 1.7vw, 1.75rem);
   align-items: center;
 }
 
@@ -175,6 +179,7 @@ a {
   cursor: pointer;
   background: transparent;
   border: none;
+  white-space: nowrap;
 }
 
 .nav-link:hover {
@@ -574,6 +579,19 @@ a {
   display: none;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* ---- Compact Desktop / Tablet Nav Switch (≤ 1120px) ---- */
+@media (max-width: 1120px) {
+  .nav-links {
+    display: none;
+  }
+  .mobile-actions {
+    display: flex;
+  }
+  .nav-hamburger {
+    display: flex;
+  }
 }
 
 /* ---- Tablet (≤ 1024px) ---- */
