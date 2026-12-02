@@ -18,6 +18,7 @@ ALL_PERMISSIONS = [
     "projects",
     "media",
     "sponsors",
+    "faq",
     "social",
     "applications",
     "users",
@@ -44,7 +45,7 @@ ROLE_TEMPLATES = {
     },
     "content": {
         "label": "İçerik & Proje Editörü",
-        "permissions": ["about", "features", "projects", "media"],
+        "permissions": ["about", "features", "projects", "media", "faq"],
     },
     "custom": {
         "label": "Özel Yetki",
@@ -64,6 +65,7 @@ SETTING_PERMISSION_MAP = {
     "site_social_links": "social",
     "site_contact_info": "social",
     "site_sponsors": "sponsors",
+    "site_faqs": "faq",
     "site_media_locations": "media",
     "site_apps_open": "applications",
     "site_teams": "applications",

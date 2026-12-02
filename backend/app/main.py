@@ -134,6 +134,7 @@ SETTING_LABELS = {
     "site_social_links": "Sosyal medya linkleri",
     "site_contact_info": "İletişim ve lab konumu",
     "site_sponsors": "Sponsor listesi ayarı",
+    "site_faqs": "Sıkça sorulan sorular (S.S.S.)",
     "site_media_locations": "Medya konumları",
     "site_apps_open": "Başvuru açıklık durumu",
     "site_teams": "Başvuru ekipleri listesi",

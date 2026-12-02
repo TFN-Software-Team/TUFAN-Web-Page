@@ -20,6 +20,7 @@ const RESOURCE_LABELS = {
   projects: 'Projeler',
   media: 'Medya',
   sponsors: 'Sponsorlar',
+  faq: 'S.S.S.',
   social: 'İletişim',
   applications: 'Başvurular',
   users: 'Yetkililer',

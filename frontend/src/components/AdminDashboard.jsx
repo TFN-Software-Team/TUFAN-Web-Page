@@ -11,8 +11,10 @@ import {
   normalizeSponsor
 } from '../utils/sponsorDate';
 import { DEFAULT_CONTACT_INFO, mergeContactInfo } from '../utils/contactInfo';
+import { DEFAULT_FAQS_TR, normalizeFaqList } from '../utils/faqData';
 import { getAuthHeaders, hasPermission, PERMISSION_ITEMS } from '../utils/adminAuth';
 import { AdminUsersPanel, AdminAuditLogsPanel } from './AdminAccessPanels';
+import AdminFaqPanel from './AdminFaqPanel';
 
 export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
   const can = (perm) => hasPermission(adminUser, perm);
@@ -116,6 +118,16 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
     }
   });
   const [contactSavedNotice, setContactSavedNotice] = useState(false);
+  const [faqs, setFaqs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('site_faqs');
+      if (saved !== null) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return normalizeFaqList(parsed);
+      }
+    } catch { /* ignore */ }
+    return DEFAULT_FAQS_TR;
+  });
   const [featureCards, setFeatureCards] = useState(() => JSON.parse(localStorage.getItem('site_feature_cards')) || [
     { id: 1, title: 'Bütünleşik Altyapı', description: 'Farklı disiplinlerden gelen yetenekleri tek bir sistem altında birleştirerek yüksek performanslı bir ağ oluşturuyoruz.' },
     { id: 2, title: 'İleri Teknoloji', description: 'Modern framework\'ler ve ölçeklenebilir mimariler ile sektörel standartlarda ürünler geliştiriyoruz.' },
@@ -171,6 +183,7 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
     projects: localStorage.getItem('last_mod_projects'),
     media: localStorage.getItem('last_mod_media'),
     sponsors: localStorage.getItem('last_mod_sponsors'),
+    faq: localStorage.getItem('last_mod_faq'),
     social: localStorage.getItem('last_mod_social'),
     teams: localStorage.getItem('last_mod_teams')
   });
@@ -347,6 +360,16 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
             if (parsedLocs && typeof parsedLocs === 'object') {
               setMediaLocations(parsedLocs);
               localStorage.setItem('site_media_locations', JSON.stringify(parsedLocs));
+            }
+          } catch { /* ignore */ }
+        }
+        if (settingsMap.site_faqs !== undefined) {
+          try {
+            const parsedFaqs = JSON.parse(settingsMap.site_faqs);
+            if (Array.isArray(parsedFaqs)) {
+              const cleaned = normalizeFaqList(parsedFaqs);
+              setFaqs(cleaned);
+              localStorage.setItem('site_faqs', JSON.stringify(cleaned));
             }
           } catch { /* ignore */ }
         }
@@ -801,6 +824,15 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
     updateLastModified('social');
     setContactSavedNotice(true);
     setTimeout(() => setContactSavedNotice(false), 2500);
+  };
+
+  const handleSaveFaqs = async (updatedFaqs) => {
+    const cleaned = normalizeFaqList(updatedFaqs);
+    setFaqs(cleaned);
+    const serialized = JSON.stringify(cleaned);
+    localStorage.setItem('site_faqs', serialized);
+    await saveSettingToApi('site_faqs', serialized);
+    updateLastModified('faq');
   };
 
   const toggleAppsOpen = async () => {
@@ -1849,6 +1881,9 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
         {can('sponsors') && (
           <button onClick={() => setActiveTab('sponsors')} className={`btn ${activeTab === 'sponsors' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'sponsors' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>Sponsorlar</button>
         )}
+        {can('faq') && (
+          <button onClick={() => setActiveTab('faq')} className={`btn ${activeTab === 'faq' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'faq' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>S.S.S.</button>
+        )}
         {can('social') && (
           <button onClick={() => setActiveTab('social')} className={`btn ${activeTab === 'social' ? 'btn-primary' : 'btn-outline'}`} style={activeTab === 'social' ? { borderBottom: '3px solid var(--tfn-orange)' } : {}}>İletişim</button>
         )}
@@ -2220,6 +2255,16 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
             </div>
           );
         })()}
+
+        {/* --- FAQ TAB --- */}
+        {activeTab === 'faq' && can('faq') && (
+          <AdminFaqPanel
+            faqs={faqs}
+            onSaveFaqs={handleSaveFaqs}
+            onRequestConfirm={requestConfirm}
+            lastModified={lastModified.faq}
+          />
+        )}
 
         {/* --- CONTACT & SOCIAL TAB --- */}
         {activeTab === 'social' && can('social') && (

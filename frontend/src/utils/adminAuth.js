@@ -7,6 +7,7 @@ export const PERMISSION_ITEMS = [
   { key: 'projects', label: 'Projeler', desc: 'Proje ekleme, düzenleme ve silme' },
   { key: 'media', label: 'Medya', desc: 'Etkinlik fotoğrafları, tarih ve konumlar' },
   { key: 'sponsors', label: 'Sponsorlar', desc: 'Süreli sponsor ekleme ve düzenleme' },
+  { key: 'faq', label: 'S.S.S.', desc: 'Sıkça sorulan sorular ve cevapları' },
   { key: 'social', label: 'İletişim', desc: 'E-posta, sosyal medya ve lab konumu' },
   { key: 'applications', label: 'Gelen Başvurular', desc: 'Başvuruları görüntüleme, indirme ve ekip ayarları' },
   { key: 'users', label: 'Yetkililer', desc: 'Yeni admin hesabı oluşturma ve yetki atama' },
@@ -39,7 +40,7 @@ export const ROLE_TEMPLATES = {
   content: {
     key: 'content',
     label: 'İçerik & Proje Editörü',
-    permissions: ['about', 'features', 'projects', 'media'],
+    permissions: ['about', 'features', 'projects', 'media', 'faq'],
   },
   custom: {
     key: 'custom',
