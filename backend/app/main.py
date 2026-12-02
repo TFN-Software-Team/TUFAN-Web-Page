@@ -37,20 +37,89 @@ app = FastAPI(title="TUFAN Web API")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# --- CORS AYARLARI BAŞLANGICI ---
+# --- CORS AYARLARI BAŞLANGICI (Domain Kısıtlamalı) ---
+_DEFAULT_CORS_ORIGINS = [
+    "https://tufanelektromobil.com",
+    "https://www.tufanelektromobil.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+_EXTRA_CORS_ORIGINS = [
+    o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_DEFAULT_CORS_ORIGINS + _EXTRA_CORS_ORIGINS,
+    allow_origin_regex=(
+        r"^https://[a-zA-Z0-9-]*tufan[a-zA-Z0-9-]*\.vercel\.app$"
+        r"|^http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$"
+    ),
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Admin-Token"],
 )
 # --- CORS AYARLARI BİTİŞİ ---
 
-# Brute-force saldırı koruması (IP bazlı deneme takibi ve kilitleme)
+
+# Güvenlik HTTP başlıkları middleware'i
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
+
+# Brute-force saldırı koruması (hem IP hem kullanıcı adı bazlı deneme takibi ve kilitleme)
 LOGIN_ATTEMPTS = {}
+ACCOUNT_LOGIN_ATTEMPTS = {}
 MAX_LOGIN_ATTEMPTS = 5
 LOCKOUT_DURATION_SECONDS = 15 * 60  # 15 dakika
+MAX_TRACKED_LOCKOUT_KEYS = 5000
+
+
+def _cleanup_attempt_store(store: dict, now: float):
+    if len(store) > MAX_TRACKED_LOCKOUT_KEYS:
+        expired_keys = [
+            k for k, v in store.items()
+            if v.get("lockout_until", 0) <= now and (now - v.get("last_attempt", 0)) > 3600
+        ]
+        for k in expired_keys:
+            store.pop(k, None)
+        if len(store) > MAX_TRACKED_LOCKOUT_KEYS:
+            store.clear()
+
+
+def _check_lockout(store: dict, key: str, now: float):
+    data = store.get(key)
+    if not data:
+        return None, 0
+    lock_until = data.get("lockout_until", 0)
+    if lock_until > now:
+        return data, int(lock_until - now)
+    if now - data.get("last_attempt", 0) > 3600:
+        store.pop(key, None)
+        return None, 0
+    return data, 0
+
+
+def _record_failed_attempt(store: dict, key: str, now: float) -> tuple:
+    _cleanup_attempt_store(store, now)
+    data = store.get(key)
+    if not data:
+        data = {"attempts": 1, "lockout_until": 0, "last_attempt": now}
+        store[key] = data
+    else:
+        data["attempts"] = data.get("attempts", 0) + 1
+        data["last_attempt"] = now
+
+    remaining = MAX_LOGIN_ATTEMPTS - data["attempts"]
+    if remaining <= 0:
+        data["lockout_until"] = now + LOCKOUT_DURATION_SECONDS
+        return True, 0
+    return False, remaining
 
 USERNAME_RE = re.compile(r"^[a-zA-Z0-9._-]{3,32}$")
 
@@ -86,35 +155,31 @@ def health_check():
     return {"status": "ok"}
 
 
-# Admin Login Endpoint (Brute-force korumalı + Çoklu Rol / Süper Admin desteği)
+# Admin Login Endpoint (Brute-force korumalı: IP + Hesap bazlı 5 deneme / 15 dk kilit)
 @app.post("/login", response_model=schemas.LoginResponse)
 @app.post("/login/", response_model=schemas.LoginResponse)
 @limiter.limit("20/minute")
 def login(request: Request, req: schemas.LoginRequest, db: Session = Depends(get_db)):
     client_ip = auth.get_client_ip(request)
-    now = time.time()
-    ip_data = LOGIN_ATTEMPTS.get(client_ip)
-
-    # 1. Kilitli mi kontrol et
-    if ip_data:
-        lock_until = ip_data.get("lockout_until", 0)
-        if lock_until > now:
-            remaining_seconds = int(lock_until - now)
-            remaining_minutes = max(1, (remaining_seconds + 59) // 60)
-            return {
-                "success": False,
-                "token": None,
-                "locked": True,
-                "remaining_seconds": remaining_seconds,
-                "message": f"Çok fazla hatalı deneme yaptınız. Güvenlik nedeniyle girişiniz {remaining_minutes} dakika boyunca kilitlendi.",
-                "user": None,
-            }
-        if now - ip_data.get("last_attempt", 0) > 3600:
-            LOGIN_ATTEMPTS.pop(client_ip, None)
-            ip_data = None
-
     input_user = (req.username or "").strip()
+    user_key = input_user.lower()
     input_pass = req.password or ""
+    now = time.time()
+
+    # 1. Hem IP hem de kullanıcı adı bazlı kilit kontrolü
+    _, ip_lock_rem = _check_lockout(LOGIN_ATTEMPTS, client_ip, now)
+    _, acc_lock_rem = _check_lockout(ACCOUNT_LOGIN_ATTEMPTS, user_key, now) if user_key else (None, 0)
+    active_lock_rem = max(ip_lock_rem, acc_lock_rem)
+    if active_lock_rem > 0:
+        remaining_minutes = max(1, (active_lock_rem + 59) // 60)
+        return {
+            "success": False,
+            "token": None,
+            "locked": True,
+            "remaining_seconds": active_lock_rem,
+            "message": f"Çok fazla hatalı deneme yaptınız. Güvenlik nedeniyle girişiniz {remaining_minutes} dakika boyunca kilitlendi.",
+            "user": None,
+        }
 
     # 2A. Ana Süper Admin (Takım Kaptanı — ortam değişkenlerinden)
     primary_user, primary_pass = auth.get_primary_admin_credentials()
@@ -125,8 +190,15 @@ def login(request: Request, req: schemas.LoginRequest, db: Session = Depends(get
         and hmac.compare_digest(input_pass, primary_pass)
     ):
         LOGIN_ATTEMPTS.pop(client_ip, None)
+        if user_key:
+            ACCOUNT_LOGIN_ATTEMPTS.pop(user_key, None)
         user_info = auth.build_super_admin_info(primary_user)
-        token = auth.create_session_token(primary_user, is_super_admin=True, user_id=0)
+        token = auth.create_session_token(
+            primary_user,
+            is_super_admin=True,
+            user_id=0,
+            pw_material=primary_pass,
+        )
         auth.record_audit_log(db, user_info, request, "login", "auth", "Yönetici paneline giriş yapıldı")
         return {
             "success": True,
@@ -140,7 +212,7 @@ def login(request: Request, req: schemas.LoginRequest, db: Session = Depends(get
     # 2B. Veritabanındaki yetkili kullanıcı hesapları (PBKDF2-SHA256 hash doğrulaması)
     db_user = (
         db.query(models.AdminUser)
-        .filter(func.lower(models.AdminUser.username) == input_user.lower())
+        .filter(func.lower(models.AdminUser.username) == user_key)
         .first()
     )
     if db_user and auth.verify_password(input_pass, db_user.password_hash):
@@ -154,8 +226,15 @@ def login(request: Request, req: schemas.LoginRequest, db: Session = Depends(get
                 "user": None,
             }
         LOGIN_ATTEMPTS.pop(client_ip, None)
+        if user_key:
+            ACCOUNT_LOGIN_ATTEMPTS.pop(user_key, None)
         user_info = auth.serialize_admin_user(db_user)
-        token = auth.create_session_token(db_user.username, is_super_admin=False, user_id=db_user.id)
+        token = auth.create_session_token(
+            db_user.username,
+            is_super_admin=False,
+            user_id=db_user.id,
+            pw_material=db_user.password_hash,
+        )
         auth.record_audit_log(db, user_info, request, "login", "auth", "Yönetici paneline giriş yapıldı")
         return {
             "success": True,
@@ -166,17 +245,13 @@ def login(request: Request, req: schemas.LoginRequest, db: Session = Depends(get
             "user": user_info,
         }
 
-    # 3. Hatalı deneme kaydı
-    if not ip_data:
-        ip_data = {"attempts": 1, "lockout_until": 0, "last_attempt": now}
-        LOGIN_ATTEMPTS[client_ip] = ip_data
-    else:
-        ip_data["attempts"] = ip_data.get("attempts", 0) + 1
-        ip_data["last_attempt"] = now
+    # 3. Hatalı deneme kaydı (hem IP hem kullanıcı adı için)
+    ip_locked, ip_rem = _record_failed_attempt(LOGIN_ATTEMPTS, client_ip, now)
+    acc_locked, acc_rem = (
+        _record_failed_attempt(ACCOUNT_LOGIN_ATTEMPTS, user_key, now) if user_key else (False, MAX_LOGIN_ATTEMPTS)
+    )
 
-    remaining = MAX_LOGIN_ATTEMPTS - ip_data["attempts"]
-    if remaining <= 0:
-        ip_data["lockout_until"] = now + LOCKOUT_DURATION_SECONDS
+    if ip_locked or acc_locked:
         return {
             "success": False,
             "token": None,
@@ -186,6 +261,7 @@ def login(request: Request, req: schemas.LoginRequest, db: Session = Depends(get
             "user": None,
         }
 
+    remaining = min(ip_rem, acc_rem)
     return {
         "success": False,
         "token": None,
