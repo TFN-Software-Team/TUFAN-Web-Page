@@ -313,3 +313,4 @@ def record_audit_log(
                 db.commit()
     except Exception:
         db.rollback()
+
