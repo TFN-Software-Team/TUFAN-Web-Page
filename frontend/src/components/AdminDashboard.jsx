@@ -1867,7 +1867,7 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
         )}
       </div>
 
-      <div className="premium-card">
+      <div className="premium-card admin-panel-card">
         {/* --- ABOUT TAB --- */}
         {activeTab === 'about' && can('about') && (
           <div className="animate-fade-in">

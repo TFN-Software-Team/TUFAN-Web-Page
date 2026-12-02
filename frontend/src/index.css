@@ -457,6 +457,16 @@ a {
   transform: scaleX(1);
 }
 
+.admin-panel-card:hover {
+  transform: none;
+  border-color: var(--border-color);
+  box-shadow: none;
+}
+
+.admin-panel-card:hover::before {
+  transform: scaleX(0);
+}
+
 /* Scrollbar customization */
 ::-webkit-scrollbar {
   width: 8px;

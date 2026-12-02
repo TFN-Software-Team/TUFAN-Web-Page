@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Shield, Users, Plus, Edit, Trash2, X, CheckCircle, XCircle,
   Clock, RefreshCw, History, Lock, KeyRound, Filter
@@ -211,154 +212,157 @@ export function AdminUsersPanel({ adminUser, onRequestConfirm }) {
 
   const permissionLabelMap = Object.fromEntries(PERMISSION_ITEMS.map(p => [p.key, p.label]));
 
-  return (
-    <div className="animate-fade-in">
-      {/* Add/Edit User Modal */}
-      <div className={`modal-overlay ${showModal ? 'active' : ''}`} onClick={() => setShowModal(false)}>
-        <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '620px' }}>
-          <button className="modal-close" onClick={() => setShowModal(false)}><X size={24} /></button>
-          <h2 style={{ fontSize: '1.5rem', marginBottom: '1.25rem' }}>
-            {editingUser ? `Yetkiliyi Düzenle (@${editingUser.username})` : 'Yeni Yetkili Hesabı Oluştur'}
-          </h2>
+  const userModal = showModal ? (
+    <div className="modal-overlay active" onClick={() => setShowModal(false)} style={{ zIndex: 1000 }}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '620px', maxHeight: '88vh', overflowY: 'auto' }}>
+        <button className="modal-close" onClick={() => setShowModal(false)}><X size={24} /></button>
+        <h2 style={{ fontSize: '1.5rem', marginBottom: '1.25rem' }}>
+          {editingUser ? `Yetkiliyi Düzenle (@${editingUser.username})` : 'Yeni Yetkili Hesabı Oluştur'}
+        </h2>
 
-          <form onSubmit={handleSaveUser}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
-              <div className="form-group" style={{ margin: 0 }}>
-                <label className="form-label">Ad Soyad</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  required
-                  placeholder="Örn: Ayşe Yılmaz"
-                  value={form.display_name}
-                  onChange={(e) => setForm({ ...form, display_name: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group" style={{ margin: 0 }}>
-                <label className="form-label">Kullanıcı Adı</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  required
-                  disabled={Boolean(editingUser)}
-                  placeholder="Örn: ayse.medya"
-                  value={form.username}
-                  onChange={(e) => setForm({ ...form, username: e.target.value })}
-                  style={editingUser ? { opacity: 0.65 } : {}}
-                />
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <KeyRound size={14} style={{ color: 'var(--tfn-orange)' }} />
-                <span>{editingUser ? 'Yeni Şifre (Değiştirmek istemiyorsanız boş bırakın)' : 'Şifre (En az 6 karakter)'}</span>
-              </label>
-              <input
-                type="password"
-                className="form-input"
-                required={!editingUser}
-                minLength={editingUser ? undefined : 6}
-                placeholder={editingUser ? 'Boş bırakılırsa mevcut şifre korunur' : 'Güçlü bir şifre belirleyin'}
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-              />
-            </div>
-
-            {/* Role Templates */}
-            <div className="form-group">
-              <label className="form-label">Hazır Rol Şablonu Seçin</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                {Object.values(ROLE_TEMPLATES).map(tpl => {
-                  const selected = form.role_template === tpl.key;
-                  return (
-                    <button
-                      key={tpl.key}
-                      type="button"
-                      onClick={() => handleTemplateSelect(tpl.key)}
-                      className={`btn ${selected ? 'btn-primary' : 'btn-outline'}`}
-                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.78rem' }}
-                    >
-                      {tpl.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Rol Etiketi (Panelde Görünecek İsim)</label>
+        <form onSubmit={handleSaveUser}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+            <div className="form-group" style={{ margin: 0 }}>
+              <label className="form-label">Ad Soyad</label>
               <input
                 type="text"
                 className="form-input"
-                value={form.role_label}
-                onChange={(e) => setForm({ ...form, role_label: e.target.value })}
-                placeholder="Örn: Sosyal Medya Sorumlusu"
+                required
+                placeholder="Örn: Ayşe Yılmaz"
+                value={form.display_name}
+                onChange={(e) => setForm({ ...form, display_name: e.target.value })}
               />
             </div>
 
-            {/* Per-tab permission checkboxes */}
-            <div className="form-group">
-              <label className="form-label">Erişebileceği Sekmeler (İstediğiniz gibi özelleştirebilirsiniz)</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.6rem' }}>
-                {PERMISSION_ITEMS.map(item => {
-                  const isUsersPerm = item.key === 'users';
-                  const disabled = isUsersPerm && !adminUser?.is_super_admin;
-                  const checked = form.permissions.includes(item.key);
-                  return (
-                    <label
-                      key={item.key}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '0.6rem',
-                        padding: '0.65rem 0.8rem',
-                        borderRadius: '10px',
-                        border: `1px solid ${checked ? 'var(--tfn-orange)' : 'var(--border-color)'}`,
-                        backgroundColor: checked ? 'rgba(255, 100, 10, 0.06)' : 'var(--bg-secondary)',
-                        cursor: disabled ? 'not-allowed' : 'pointer',
-                        opacity: disabled ? 0.5 : 1,
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={disabled}
-                        onChange={() => togglePermission(item.key)}
-                        style={{ marginTop: '0.2rem' }}
-                      />
-                      <div>
-                        <div style={{ fontSize: '0.86rem', fontWeight: '700', color: 'var(--text-primary)' }}>
-                          {item.label}
-                        </div>
-                        <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: '1.35' }}>
-                          {item.desc}
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
+            <div className="form-group" style={{ margin: 0 }}>
+              <label className="form-label">Kullanıcı Adı</label>
+              <input
+                type="text"
+                className="form-input"
+                required
+                disabled={Boolean(editingUser)}
+                placeholder="Örn: ayse.medya"
+                value={form.username}
+                onChange={(e) => setForm({ ...form, username: e.target.value })}
+                style={editingUser ? { opacity: 0.65 } : {}}
+              />
             </div>
+          </div>
 
-            {editingUser && (
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', marginBottom: '1.25rem', fontSize: '0.9rem', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={form.is_active}
-                  onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-                />
-                <span>Hesap aktif (işaret kaldırılırsa giriş yapamaz)</span>
-              </label>
-            )}
+          <div className="form-group">
+            <label className="form-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <KeyRound size={14} style={{ color: 'var(--tfn-orange)' }} />
+              <span>{editingUser ? 'Yeni Şifre (Değiştirmek istemiyorsanız boş bırakın)' : 'Şifre (En az 6 karakter)'}</span>
+            </label>
+            <input
+              type="password"
+              className="form-input"
+              required={!editingUser}
+              minLength={editingUser ? undefined : 6}
+              placeholder={editingUser ? 'Boş bırakılırsa mevcut şifre korunur' : 'Güçlü bir şifre belirleyin'}
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          </div>
 
-            <button type="submit" className="btn btn-primary" disabled={isSaving} style={{ width: '100%' }}>
-              {isSaving ? 'Kaydediliyor...' : (editingUser ? 'Değişiklikleri Kaydet' : 'Yetkili Hesabını Oluştur')}
-            </button>
-          </form>
-        </div>
+          {/* Role Templates */}
+          <div className="form-group">
+            <label className="form-label">Hazır Rol Şablonu Seçin</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {Object.values(ROLE_TEMPLATES).map(tpl => {
+                const selected = form.role_template === tpl.key;
+                return (
+                  <button
+                    key={tpl.key}
+                    type="button"
+                    onClick={() => handleTemplateSelect(tpl.key)}
+                    className={`btn ${selected ? 'btn-primary' : 'btn-outline'}`}
+                    style={{ padding: '0.4rem 0.8rem', fontSize: '0.78rem' }}
+                  >
+                    {tpl.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Rol Etiketi (Panelde Görünecek İsim)</label>
+            <input
+              type="text"
+              className="form-input"
+              value={form.role_label}
+              onChange={(e) => setForm({ ...form, role_label: e.target.value })}
+              placeholder="Örn: Sosyal Medya Sorumlusu"
+            />
+          </div>
+
+          {/* Per-tab permission checkboxes */}
+          <div className="form-group">
+            <label className="form-label">Erişebileceği Sekmeler (İstediğiniz gibi özelleştirebilirsiniz)</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.6rem' }}>
+              {PERMISSION_ITEMS.map(item => {
+                const isUsersPerm = item.key === 'users';
+                const disabled = isUsersPerm && !adminUser?.is_super_admin;
+                const checked = form.permissions.includes(item.key);
+                return (
+                  <label
+                    key={item.key}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '0.6rem',
+                      padding: '0.65rem 0.8rem',
+                      borderRadius: '10px',
+                      border: `1px solid ${checked ? 'var(--tfn-orange)' : 'var(--border-color)'}`,
+                      backgroundColor: checked ? 'rgba(255, 100, 10, 0.06)' : 'var(--bg-secondary)',
+                      cursor: disabled ? 'not-allowed' : 'pointer',
+                      opacity: disabled ? 0.5 : 1,
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={disabled}
+                      onChange={() => togglePermission(item.key)}
+                      style={{ marginTop: '0.2rem' }}
+                    />
+                    <div>
+                      <div style={{ fontSize: '0.86rem', fontWeight: '700', color: 'var(--text-primary)' }}>
+                        {item.label}
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: '1.35' }}>
+                        {item.desc}
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {editingUser && (
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', marginBottom: '1.25rem', fontSize: '0.9rem', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+              />
+              <span>Hesap aktif (işaret kaldırılırsa giriş yapamaz)</span>
+            </label>
+          )}
+
+          <button type="submit" className="btn btn-primary" disabled={isSaving} style={{ width: '100%' }}>
+            {isSaving ? 'Kaydediliyor...' : (editingUser ? 'Değişiklikleri Kaydet' : 'Yetkili Hesabını Oluştur')}
+          </button>
+        </form>
       </div>
+    </div>
+  ) : null;
+
+  return (
+    <div className="animate-fade-in">
+      {userModal && typeof document !== 'undefined' ? createPortal(userModal, document.body) : null}
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
