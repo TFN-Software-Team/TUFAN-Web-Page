@@ -63,7 +63,7 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
 
   // Close mobile menu on resize to desktop
   useEffect(() => {
-    const handleResize = () => { if (window.innerWidth > 768) setMobileOpen(false); };
+    const handleResize = () => { if (window.innerWidth > 1024) setMobileOpen(false); };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);

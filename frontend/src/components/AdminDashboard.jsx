@@ -1418,7 +1418,7 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
   const paginatedApplications = applications.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
-    <div className="container" style={{ marginTop: 'clamp(5rem, 10vw, 8rem)', minHeight: '80vh' }}>
+    <div className="container" style={{ paddingTop: 'clamp(7.5rem, 10vw, 9rem)', paddingBottom: '3rem', minHeight: '80vh' }}>
 
 
 

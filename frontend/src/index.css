@@ -121,6 +121,7 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  scroll-margin-top: 6.5rem;
 }
 
 /* Navbar */
@@ -163,7 +164,7 @@ a {
 
 .nav-links {
   display: flex;
-  gap: 2rem;
+  gap: clamp(0.9rem, 1.7vw, 1.75rem);
   align-items: center;
 }
 
@@ -175,6 +176,7 @@ a {
   cursor: pointer;
   background: transparent;
   border: none;
+  white-space: nowrap;
 }
 
 .nav-link:hover {
@@ -576,10 +578,20 @@ a {
   gap: 0.5rem;
 }
 
-/* ---- Tablet (≤ 1024px) ---- */
+/* ---- Compact Desktop / Tablet Nav Switch (≤ 1024px) ---- */
 @media (max-width: 1024px) {
   .container {
     padding: 0 1.5rem;
+  }
+
+  .nav-links {
+    display: none;
+  }
+  .mobile-actions {
+    display: flex;
+  }
+  .nav-hamburger {
+    display: flex;
   }
 
   .premium-grid {

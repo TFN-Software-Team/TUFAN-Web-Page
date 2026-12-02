@@ -812,10 +812,10 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
   };
 
   return (
-    <div className="container" style={{ marginTop: '6rem' }}>
+    <div className="container" style={{ paddingTop: 'clamp(7.25rem, 10vw, 8.5rem)' }}>
 
       {/* Page Header Indicator */}
-      <div style={{ textAlign: 'center', marginBottom: '4rem', opacity: 0.8 }} className="animate-fade-in">
+      <div style={{ textAlign: 'center', marginBottom: '2.5rem', opacity: 0.85 }} className="animate-fade-in">
         <span className="gradient-text" style={{
           fontSize: '0.85rem',
           fontWeight: '800',
