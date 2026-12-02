@@ -63,7 +63,7 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
 
   // Close mobile menu on resize to desktop
   useEffect(() => {
-    const handleResize = () => { if (window.innerWidth > 1024) setMobileOpen(false); };
+    const handleResize = () => { if (window.innerWidth > 1120) setMobileOpen(false); };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -88,6 +88,33 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
 
   const closeMobile = () => setMobileOpen(false);
 
+  const FlagIcon = ({ code, mobile = false }) => {
+    const width = mobile ? 22 : 18;
+    const height = mobile ? 15 : 13;
+    if (code === 'tr') {
+      return (
+        <svg width={width} height={height} viewBox="0 0 30 20" aria-hidden="true" style={{ borderRadius: '2px', flexShrink: 0, display: 'block', boxShadow: '0 0 0 1px rgba(0,0,0,0.08)' }}>
+          <rect width="30" height="20" fill="#E30A17" />
+          <circle cx="11.5" cy="10" r="5" fill="#FFFFFF" />
+          <circle cx="12.8" cy="10" r="4" fill="#E30A17" />
+          <polygon
+            fill="#FFFFFF"
+            points="17.8,10 20.5,9.12 18.85,11.4 18.85,8.6 20.5,10.88"
+          />
+        </svg>
+      );
+    }
+    return (
+      <svg width={width} height={height} viewBox="0 0 30 20" aria-hidden="true" style={{ borderRadius: '2px', flexShrink: 0, display: 'block', boxShadow: '0 0 0 1px rgba(0,0,0,0.08)' }}>
+        <rect width="30" height="20" fill="#012169" />
+        <path d="M0,0 L30,20 M30,0 L0,20" stroke="#FFFFFF" strokeWidth="4" />
+        <path d="M0,0 L30,20 M30,0 L0,20" stroke="#C8102E" strokeWidth="2" />
+        <path d="M15,0 V20 M0,10 H30" stroke="#FFFFFF" strokeWidth="6" />
+        <path d="M15,0 V20 M0,10 H30" stroke="#C8102E" strokeWidth="3.2" />
+      </svg>
+    );
+  };
+
   const LangToggle = ({ mobile = false }) => (
     <button
       onClick={() => onLangChange(lang === 'tr' ? 'en' : 'tr')}
@@ -99,22 +126,22 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
         cursor: 'pointer',
         display: 'flex',
         alignItems: 'center',
-        gap: '0.35rem',
-        padding: '0.3rem 0.55rem',
+        gap: '0.4rem',
+        padding: '0.35rem 0.6rem',
         fontSize: '0.8rem',
         fontWeight: '700',
         color: 'var(--text-primary)',
         letterSpacing: '0.05em',
         transition: 'all 0.2s ease',
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
         ...(mobile ? { width: 'fit-content', fontSize: '1rem', padding: '0.55rem 1rem' } : {}),
       }}
       onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--primary-color)'}
       onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-color)'}
     >
-      <span style={{ fontSize: mobile ? '1.3rem' : '1.1rem' }}>
-        {lang === 'tr' ? '🇹🇷' : '🇬🇧'}
-      </span>
-      {lang === 'tr' ? 'TR' : 'EN'}
+      <FlagIcon code={lang} mobile={mobile} />
+      <span>{lang === 'tr' ? 'TR' : 'EN'}</span>
     </button>
   );
 
@@ -169,9 +196,9 @@ export default function Navbar({ onOpenAdminModal, onOpenApplicationModal, onOpe
                 <a href="#faq" className="nav-link">{t.faq}</a>
                 <a href="#contact" className="nav-link">{t.contact}</a>
                 {appsOpen ? (
-                  <button onClick={onOpenApplicationModal} className="btn btn-primary">{t.joinTeam}</button>
+                  <button onClick={onOpenApplicationModal} className="btn btn-primary" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{t.joinTeam}</button>
                 ) : (
-                  <button onClick={onOpenInfoModal} className="btn btn-primary">{t.learnMore}</button>
+                  <button onClick={onOpenInfoModal} className="btn btn-primary" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{t.learnMore}</button>
                 )}
               </>
             ) : (

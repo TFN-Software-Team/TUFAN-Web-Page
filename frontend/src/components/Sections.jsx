@@ -812,7 +812,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
   };
 
   return (
-    <div className="container" style={{ paddingTop: 'clamp(7.25rem, 10vw, 8.5rem)' }}>
+    <div className="container" style={{ paddingTop: '2.5rem' }}>
 
       {/* Page Header Indicator */}
       <div style={{ textAlign: 'center', marginBottom: '2.5rem', opacity: 0.85 }} className="animate-fade-in">
