@@ -4,10 +4,12 @@ import Sections from './components/Sections';
 import Modals from './components/Modals';
 import AdminDashboard from './components/AdminDashboard';
 import API_BASE from './config';
+import { getAdminToken, getStoredAdminUser, setStoredAdminSession, clearAdminSession } from './utils/adminAuth';
 
 export default function App() {
   const [activeModal, setActiveModal] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminUser, setAdminUser] = useState(() => (getAdminToken() ? getStoredAdminUser() : null));
+  const [isAdmin, setIsAdmin] = useState(() => Boolean(getAdminToken() && getStoredAdminUser()));
   const [lang, setLang] = useState('tr');
   const [mediaRefreshKey, setMediaRefreshKey] = useState(0);
   const [appsOpen, setAppsOpen] = useState(() => {
@@ -84,18 +86,47 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeModal]);
 
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = (userObj = null) => {
+    const resolvedUser = userObj || getStoredAdminUser();
+    setAdminUser(resolvedUser);
     setIsAdmin(true);
     closeModal();
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('admin_token');
+    clearAdminSession();
+    setAdminUser(null);
     setIsAdmin(false);
     setAppsOpen(localStorage.getItem('site_apps_open') === 'true');
     // Admin panelinden çıkışta verileri yeniden yükle
     setMediaRefreshKey(prev => prev + 1);
   };
+
+  // Mevcut token varsa sunucudan güncel rol ve yetkileri doğrula
+  useEffect(() => {
+    const token = getAdminToken();
+    if (!token) return;
+    fetch(`${API_BASE}/verify-token/`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!data) return;
+        if (data.valid) {
+          const user = data.user || getStoredAdminUser();
+          setStoredAdminSession(token, user);
+          setAdminUser(user);
+          setIsAdmin(true);
+        } else {
+          clearAdminSession();
+          setAdminUser(null);
+          setIsAdmin(false);
+        }
+      })
+      .catch(() => {
+        // Ağ geçici kesintisinde mevcut oturumu bozma
+      });
+  }, []);
 
   // Render.com'daki backend uyku modundaysa uyandır (SSR verisi zaten geldiyse ekstra istek atma)
   useEffect(() => {
@@ -151,6 +182,7 @@ export default function App() {
         onOpenInfoModal={openInfoModal}
         appsOpen={appsOpen}
         isAdmin={isAdmin}
+        adminUser={adminUser}
         onLogout={handleLogout}
         lang={lang}
         onLangChange={setLang}
@@ -158,7 +190,7 @@ export default function App() {
 
       <main>
         {isAdmin ? (
-          <AdminDashboard />
+          <AdminDashboard adminUser={adminUser} onSessionExpired={handleLogout} />
         ) : (
           <Sections
             onOpenAdminModal={openAdminModal}

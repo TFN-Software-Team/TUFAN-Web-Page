@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import List, Optional
 from pydantic import BaseModel
 
 # Admin Giriş Şeması
@@ -6,12 +6,55 @@ class LoginRequest(BaseModel):
     username: str
     password: str
 
+class AdminUserInfo(BaseModel):
+    id: int = 0
+    username: str
+    display_name: str
+    role_template: str
+    role_label: str
+    permissions: List[str]
+    is_super_admin: bool = False
+    is_active: bool = True
+    created_at: Optional[str] = None
+
 class LoginResponse(BaseModel):
     success: bool
     token: Optional[str] = None
     message: str
     locked: Optional[bool] = False
     remaining_seconds: Optional[int] = 0
+    user: Optional[AdminUserInfo] = None
+
+class AdminUserCreate(BaseModel):
+    username: str
+    display_name: str
+    password: str
+    role_template: str = "custom"
+    role_label: Optional[str] = None
+    permissions: List[str] = []
+    is_active: bool = True
+
+class AdminUserUpdate(BaseModel):
+    display_name: Optional[str] = None
+    password: Optional[str] = None
+    role_template: Optional[str] = None
+    role_label: Optional[str] = None
+    permissions: Optional[List[str]] = None
+    is_active: Optional[bool] = None
+
+class AuditLogItem(BaseModel):
+    id: int
+    actor_username: str
+    actor_name: str
+    role_label: str
+    action: str
+    resource: str
+    detail: str
+    ip_address: Optional[str] = None
+    created_at: str
+
+    class Config:
+        from_attributes = True
 
 # Temel proje özellikleri
 class ProjectBase(BaseModel):
