@@ -839,6 +839,17 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
     setTimeout(() => setSeasonalSavedNotice(false), 2500);
   };
 
+  const handleQuickToggleSeasonalTheme = async (nextEnabled) => {
+    const cleaned = normalizeSeasonalTheme({ ...seasonalTheme, enabled: nextEnabled });
+    setSeasonalTheme(cleaned);
+    const serialized = JSON.stringify(cleaned);
+    localStorage.setItem('site_seasonal_theme', serialized);
+    await saveSettingToApi('site_seasonal_theme', serialized);
+    updateLastModified('about');
+    setSeasonalSavedNotice(true);
+    setTimeout(() => setSeasonalSavedNotice(false), 2500);
+  };
+
   const handleSaveSocial = async (e) => {
     e.preventDefault();
     const cleaned = mergeContactInfo(contactInfo, null);
@@ -2027,21 +2038,58 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
                       <div>
                         <h3 style={{ fontSize: '1.2rem', margin: 0 }}>Süreli Yılbaşı / Kış Teması</h3>
                         <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                          Belirlenen tarihler arasında kış arka planı ve kar yağışı efektini otomatik açar, süre dolunca kapatır.
+                          Belirlenen tarihler arasında kış arka planı, kar yağışı, uçan Noel Baba ve yılbaşı ağacını otomatik açar; dilediğin zaman manuel kapatıp açabilirsin.
                         </p>
                       </div>
                     </div>
-                    <span style={{
-                      fontSize: '0.78rem',
-                      fontWeight: '700',
-                      color: statusMeta.color,
-                      backgroundColor: statusMeta.bg,
-                      border: `1px solid ${statusMeta.border}`,
-                      padding: '0.3rem 0.75rem',
-                      borderRadius: '999px'
-                    }}>
-                      {statusMeta.label}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <span style={{
+                        fontSize: '0.78rem',
+                        fontWeight: '700',
+                        color: statusMeta.color,
+                        backgroundColor: statusMeta.bg,
+                        border: `1px solid ${statusMeta.border}`,
+                        padding: '0.3rem 0.75rem',
+                        borderRadius: '999px'
+                      }}>
+                        {statusMeta.label}
+                      </span>
+                      {seasonalTheme.enabled ? (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickToggleSeasonalTheme(false)}
+                          className="btn btn-outline"
+                          style={{
+                            padding: '0.32rem 0.75rem',
+                            fontSize: '0.78rem',
+                            color: '#ef4444',
+                            borderColor: 'rgba(239, 68, 68, 0.45)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem'
+                          }}
+                        >
+                          <XCircle size={14} /> Temayı İptal Et / Kapat
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickToggleSeasonalTheme(true)}
+                          className="btn btn-outline"
+                          style={{
+                            padding: '0.32rem 0.75rem',
+                            fontSize: '0.78rem',
+                            color: '#10b981',
+                            borderColor: 'rgba(16, 185, 129, 0.45)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem'
+                          }}
+                        >
+                          <CheckCircle size={14} /> Temayı Aktifleştir
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <form onSubmit={handleSaveSeasonalTheme} style={{
@@ -2057,7 +2105,7 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
                       cursor: 'pointer',
                       fontWeight: '600',
                       fontSize: '0.95rem',
-                      marginBottom: '1.25rem'
+                      marginBottom: '1rem'
                     }}>
                       <input
                         type="checkbox"
@@ -2065,8 +2113,47 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
                         onChange={(e) => setSeasonalTheme(prev => ({ ...prev, enabled: e.target.checked }))}
                         style={{ width: '18px', height: '18px', accentColor: 'var(--tfn-blue)', cursor: 'pointer' }}
                       />
-                      <span>Yılbaşı temasını ve kar yağışını etkinleştir</span>
+                      <span>Yılbaşı temasını etkinleştir (kapatıldığında site anında normal temaya döner)</span>
                     </label>
+
+                    {/* Manuel Bileşen Kontrolleri */}
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <div className="form-label" style={{ marginBottom: '0.55rem' }}>
+                        Görsel Efektler (Tek Tek Aç / Kapat)
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: '0.65rem' }}>
+                        {[
+                          { key: 'showSnow', label: 'Kar Yağışı' },
+                          { key: 'showSanta', label: 'Uçan Noel Baba & Geyikler' },
+                          { key: 'showTree', label: 'Arka Plan Yılbaşı Ağacı' },
+                          { key: 'showBanner', label: 'Üst Karşılama Rozeti' }
+                        ].map((item) => (
+                          <label
+                            key={item.key}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.55rem',
+                              padding: '0.6rem 0.8rem',
+                              borderRadius: 'var(--radius-sm)',
+                              border: `1px solid ${seasonalTheme[item.key] ? 'rgba(56, 189, 248, 0.5)' : 'var(--border-color)'}`,
+                              backgroundColor: seasonalTheme[item.key] ? 'rgba(56, 189, 248, 0.08)' : 'var(--bg-color)',
+                              cursor: 'pointer',
+                              fontSize: '0.84rem',
+                              fontWeight: '600'
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={seasonalTheme[item.key] !== false}
+                              onChange={(e) => setSeasonalTheme(prev => ({ ...prev, [item.key]: e.target.checked }))}
+                              style={{ width: '16px', height: '16px', accentColor: 'var(--tfn-blue)', cursor: 'pointer' }}
+                            />
+                            <span>{item.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
                       <div className="form-group" style={{ margin: 0 }}>

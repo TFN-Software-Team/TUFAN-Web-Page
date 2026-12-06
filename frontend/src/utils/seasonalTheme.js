@@ -32,6 +32,10 @@ export const DEFAULT_SEASONAL_THEME = {
   startDate: DEFAULT_WINDOW.startDate,
   endDate: DEFAULT_WINDOW.endDate,
   snowIntensity: 'medium', // 'light' | 'medium' | 'heavy'
+  showSnow: true,
+  showSanta: true,
+  showTree: true,
+  showBanner: true,
   bannerTextTr: `Mutlu Yıllar ${DEFAULT_WINDOW.targetYear}`,
   bannerTextEn: `Happy New Year ${DEFAULT_WINDOW.targetYear}`,
 };
@@ -78,6 +82,10 @@ export function normalizeSeasonalTheme(raw) {
       ? raw.endDate.trim().slice(0, 10)
       : DEFAULT_SEASONAL_THEME.endDate,
     snowIntensity: intensity,
+    showSnow: typeof raw.showSnow === 'boolean' ? raw.showSnow : DEFAULT_SEASONAL_THEME.showSnow,
+    showSanta: typeof raw.showSanta === 'boolean' ? raw.showSanta : DEFAULT_SEASONAL_THEME.showSanta,
+    showTree: typeof raw.showTree === 'boolean' ? raw.showTree : DEFAULT_SEASONAL_THEME.showTree,
+    showBanner: typeof raw.showBanner === 'boolean' ? raw.showBanner : DEFAULT_SEASONAL_THEME.showBanner,
     bannerTextTr: typeof raw.bannerTextTr === 'string' && raw.bannerTextTr.trim()
       ? raw.bannerTextTr.trim()
       : DEFAULT_SEASONAL_THEME.bannerTextTr,

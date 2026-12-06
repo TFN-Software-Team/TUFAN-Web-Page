@@ -184,6 +184,9 @@ export default function App() {
       <NewYearOverlay
         active={isNewYearActive}
         intensity={seasonalTheme.snowIntensity}
+        showSnow={seasonalTheme.showSnow}
+        showSanta={seasonalTheme.showSanta}
+        showTree={seasonalTheme.showTree}
         lang={lang}
       />
       <Navbar

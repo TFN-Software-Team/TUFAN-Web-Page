@@ -825,7 +825,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
 
       {/* Page Header Indicator */}
       <div style={{ textAlign: 'center', marginBottom: '2.5rem', opacity: 0.9, display: 'flex', flexDirection: 'column', alignItems: 'center' }} className="animate-fade-in">
-        {isNewYearActive && (
+        {isNewYearActive && seasonalTheme?.showBanner !== false && (
           <div className="newyear-greeting-pill">
             <Snowflake size={14} />
             <span>
