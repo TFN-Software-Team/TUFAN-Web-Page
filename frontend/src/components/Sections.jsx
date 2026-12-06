@@ -3,7 +3,7 @@ import {
   Users, ShieldCheck, Cpu, X, Calendar, Camera, Settings,
   Monitor, Megaphone, Wrench, Zap, BatteryCharging,
   Trophy, CheckCircle2, Gauge, Layers, Sparkles, ChevronRight, ArrowLeft,
-  Award, Building2, ExternalLink, Mail, Phone, MapPin, Navigation, Copy, Check
+  Award, Building2, ExternalLink, Mail, Phone, MapPin, Navigation, Copy, Check, Snowflake
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import API_BASE from '../config';
@@ -143,7 +143,7 @@ function getServerInitialData() {
   return data && typeof data === 'object' ? data : null;
 }
 
-export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onOpenInfoModal, appsOpen = false, onAppsOpenChange, lang, mediaRefreshKey = 0 }) {
+export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onOpenInfoModal, appsOpen = false, onAppsOpenChange, seasonalTheme = null, isNewYearActive = false, onSeasonalThemeChange, lang, mediaRefreshKey = 0 }) {
   const ssrData = getServerInitialData();
   const ssrSettings = ssrData?.settings || {};
 
@@ -335,6 +335,13 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
       if (settingsMap.site_apps_open !== undefined) {
         localStorage.setItem('site_apps_open', settingsMap.site_apps_open);
         if (onAppsOpenChange) onAppsOpenChange(settingsMap.site_apps_open === 'true');
+      }
+      if (settingsMap.site_seasonal_theme) {
+        const parsedTheme = safeParseJson(settingsMap.site_seasonal_theme, null);
+        if (parsedTheme && typeof parsedTheme === 'object') {
+          localStorage.setItem('site_seasonal_theme', settingsMap.site_seasonal_theme);
+          if (onSeasonalThemeChange) onSeasonalThemeChange(parsedTheme);
+        }
       }
       if (settingsMap.site_teams) {
         localStorage.setItem('site_teams', settingsMap.site_teams);
@@ -817,7 +824,17 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
     <div className="container" style={{ paddingTop: '2.5rem' }}>
 
       {/* Page Header Indicator */}
-      <div style={{ textAlign: 'center', marginBottom: '2.5rem', opacity: 0.85 }} className="animate-fade-in">
+      <div style={{ textAlign: 'center', marginBottom: '2.5rem', opacity: 0.9, display: 'flex', flexDirection: 'column', alignItems: 'center' }} className="animate-fade-in">
+        {isNewYearActive && (
+          <div className="newyear-greeting-pill">
+            <Snowflake size={14} />
+            <span>
+              {lang === 'en'
+                ? (seasonalTheme?.bannerTextEn || 'Happy New Year 2027')
+                : (seasonalTheme?.bannerTextTr || 'Mutlu Yıllar 2027')}
+            </span>
+          </div>
+        )}
         <span className="gradient-text" style={{
           fontSize: '0.85rem',
           fontWeight: '800',

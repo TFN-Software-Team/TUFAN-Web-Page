@@ -3,8 +3,10 @@ import Navbar from './components/Navbar';
 import Sections from './components/Sections';
 import Modals from './components/Modals';
 import AdminDashboard from './components/AdminDashboard';
+import NewYearOverlay from './components/NewYearOverlay';
 import API_BASE from './config';
 import { getAdminToken, getStoredAdminUser, setStoredAdminSession, clearAdminSession } from './utils/adminAuth';
+import { readInitialSeasonalTheme, isSeasonalThemeActive, normalizeSeasonalTheme } from './utils/seasonalTheme';
 
 export default function App() {
   const [activeModal, setActiveModal] = useState(null);
@@ -18,6 +20,8 @@ export default function App() {
     }
     return localStorage.getItem('site_apps_open') === 'true';
   });
+  const [seasonalTheme, setSeasonalTheme] = useState(() => readInitialSeasonalTheme());
+  const isNewYearActive = !isAdmin && isSeasonalThemeActive(seasonalTheme);
 
   const openAdminModal = () => {
     if (window.location.hash !== '#admin-login') {
@@ -98,6 +102,7 @@ export default function App() {
     setAdminUser(null);
     setIsAdmin(false);
     setAppsOpen(localStorage.getItem('site_apps_open') === 'true');
+    setSeasonalTheme(readInitialSeasonalTheme());
     // Admin panelinden çıkışta verileri yeniden yükle
     setMediaRefreshKey(prev => prev + 1);
   };
@@ -176,6 +181,11 @@ export default function App() {
   return (
     <>
       <div id="scroll-progress"></div>
+      <NewYearOverlay
+        active={isNewYearActive}
+        intensity={seasonalTheme.snowIntensity}
+        lang={lang}
+      />
       <Navbar
         onOpenAdminModal={openAdminModal}
         onOpenApplicationModal={openApplicationModal}
@@ -198,6 +208,9 @@ export default function App() {
             onOpenInfoModal={openInfoModal}
             appsOpen={appsOpen}
             onAppsOpenChange={setAppsOpen}
+            seasonalTheme={seasonalTheme}
+            isNewYearActive={isNewYearActive}
+            onSeasonalThemeChange={(cfg) => setSeasonalTheme(normalizeSeasonalTheme(cfg))}
             lang={lang}
             mediaRefreshKey={mediaRefreshKey}
           />
