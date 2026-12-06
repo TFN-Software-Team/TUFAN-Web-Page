@@ -135,6 +135,7 @@ SETTING_LABELS = {
     "site_contact_info": "İletişim ve lab konumu",
     "site_sponsors": "Sponsor listesi ayarı",
     "site_faqs": "Sıkça sorulan sorular (S.S.S.)",
+    "site_seasonal_theme": "Yılbaşı / Sezonluk tema ayarı",
     "site_media_locations": "Medya konumları",
     "site_apps_open": "Başvuru açıklık durumu",
     "site_teams": "Başvuru ekipleri listesi",

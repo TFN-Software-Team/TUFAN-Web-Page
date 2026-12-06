@@ -66,6 +66,7 @@ SETTING_PERMISSION_MAP = {
     "site_contact_info": "social",
     "site_sponsors": "sponsors",
     "site_faqs": "faq",
+    "site_seasonal_theme": "about",
     "site_media_locations": "media",
     "site_apps_open": "applications",
     "site_teams": "applications",
