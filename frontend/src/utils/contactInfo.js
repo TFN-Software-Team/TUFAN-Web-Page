@@ -1,5 +1,6 @@
 export const DEFAULT_CONTACT_INFO = {
   email: 'akdenizefficiency@gmail.com',
+  phone: '', // Telefon numarasını buraya veya Admin Paneli > İletişim sekmesinden girebilirsiniz (örn: '+90 5XX XXX XX XX')
   instagram: 'https://www.instagram.com/tufanelektromobil?igsh=bW0zemZ0YW9tNXM2',
   linkedin: 'https://www.linkedin.com/company/akdeniz-tufan-elektromobil/',
   labName: 'Tufan Electromobile',
@@ -8,6 +9,16 @@ export const DEFAULT_CONTACT_INFO = {
   plusCode: 'VJWX+JM Konyaaltı, Antalya',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Tufan+Electromobile,+VJWX%2BJM+Konyaalt%C4%B1,+Antalya',
 };
+
+export function buildTelHref(phone) {
+  if (!phone || typeof phone !== 'string') return '';
+  const trimmed = phone.trim();
+  if (!trimmed) return '';
+  const hasPlus = trimmed.startsWith('+');
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  return `tel:${hasPlus ? '+' : ''}${digits}`;
+}
 
 export function getSafeExternalUrl(url) {
   if (!url || typeof url !== 'string') return '';
@@ -60,8 +71,13 @@ export function mergeContactInfo(contactData, legacySocialData) {
 
   if (contactData && typeof contactData === 'object') {
     for (const key of Object.keys(DEFAULT_CONTACT_INFO)) {
-      if (typeof contactData[key] === 'string' && contactData[key].trim() !== '') {
-        merged[key] = contactData[key].trim();
+      if (typeof contactData[key] === 'string') {
+        const trimmed = contactData[key].trim();
+        if (key === 'phone') {
+          merged.phone = trimmed;
+        } else if (trimmed !== '') {
+          merged[key] = trimmed;
+        }
       }
     }
   }
