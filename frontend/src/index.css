@@ -1100,64 +1100,119 @@ html.newyear-theme body {
   overflow: hidden;
 }
 
-/* Dedicated horizontal sky lane for Santa sleigh flying back and forth */
-.newyear-santa-lane {
+/* Full-viewport sky stage for Santa sleigh & TUFAN car criss-crossing diagonally */
+.newyear-flight-stage {
   position: absolute;
-  top: 82px;
-  left: 0;
-  right: 0;
-  height: 92px;
+  inset: 0;
   overflow: hidden;
-  opacity: 0.78;
+  opacity: 0.82;
 }
 
-.dark .newyear-santa-lane {
-  opacity: 0.9;
+.dark .newyear-flight-stage {
+  opacity: 0.92;
 }
 
-.newyear-santa-carrier {
+.newyear-santa-carrier,
+.newyear-tufan-carrier {
   position: absolute;
-  top: 8px;
+  top: 0;
   left: 0;
   will-change: transform;
-  animation: santa-flight-lane 28s linear infinite;
 }
 
 .newyear-santa-bob {
   will-change: transform;
-  animation: santa-gentle-bob 3.2s ease-in-out infinite;
 }
 
-.newyear-santa-svg {
+.newyear-vehicle-svg {
   display: block;
-  filter: drop-shadow(0 6px 14px rgba(17, 57, 150, 0.14));
+  width: 250px;
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgba(17, 57, 150, 0.16));
 }
 
-.dark .newyear-santa-svg {
+.dark .newyear-vehicle-svg {
   filter: drop-shadow(0 4px 18px rgba(251, 191, 36, 0.24));
 }
 
-@keyframes santa-flight-lane {
+.newyear-tufan-svg {
+  filter: drop-shadow(0 6px 14px rgba(159, 18, 57, 0.18));
+}
+
+.dark .newyear-tufan-svg {
+  filter: drop-shadow(0 4px 18px rgba(56, 189, 248, 0.24));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .newyear-santa-carrier {
+    animation: santa-diagonal-flight 30s linear infinite;
+  }
+
+  .newyear-tufan-carrier {
+    animation: tufan-diagonal-flight 30s linear infinite;
+  }
+
+  .newyear-santa-bob {
+    animation: santa-gentle-bob 3.2s ease-in-out infinite;
+  }
+
+  .newyear-tufan-bob {
+    animation-delay: -1.5s;
+  }
+
+  .tufan-wheel-spokes {
+    transform-origin: 0px 0px;
+    animation: tufan-wheel-spin 1.8s linear infinite;
+  }
+}
+
+/* Santa Claus: Pass 1 Top-Left -> Bottom-Right, Pass 2 Bottom-Right -> Top-Left */
+@keyframes santa-diagonal-flight {
   0% {
-    transform: translate3d(-260px, 0, 0) scaleX(1);
+    transform: translate3d(-280px, 6vh, 0) scaleX(1) rotate(13deg);
   }
-  47% {
-    transform: translate3d(calc(100vw + 60px), 0, 0) scaleX(1);
+  46% {
+    transform: translate3d(calc(100vw + 80px), 84vh, 0) scaleX(1) rotate(13deg);
   }
-  47.01% {
-    transform: translate3d(calc(100vw + 60px), 12px, 0) scaleX(-1);
+  46.01% {
+    transform: translate3d(calc(100vw + 80px), 78vh, 0) scaleX(-1) rotate(-13deg);
   }
-  51% {
-    transform: translate3d(calc(100vw + 60px), 12px, 0) scaleX(-1);
+  50% {
+    transform: translate3d(calc(100vw + 80px), 78vh, 0) scaleX(-1) rotate(-13deg);
   }
-  98% {
-    transform: translate3d(-260px, 12px, 0) scaleX(-1);
+  96% {
+    transform: translate3d(-280px, 12vh, 0) scaleX(-1) rotate(-13deg);
   }
-  98.01% {
-    transform: translate3d(-260px, 0, 0) scaleX(1);
+  96.01% {
+    transform: translate3d(-280px, 6vh, 0) scaleX(1) rotate(13deg);
   }
   100% {
-    transform: translate3d(-260px, 0, 0) scaleX(1);
+    transform: translate3d(-280px, 6vh, 0) scaleX(1) rotate(13deg);
+  }
+}
+
+/* TUFAN Car Sleigh: Simultaneous mirrored X-route — Pass 1 Top-Right -> Bottom-Left, Pass 2 Bottom-Left -> Top-Right */
+@keyframes tufan-diagonal-flight {
+  0% {
+    transform: translate3d(calc(100vw + 80px), 10vh, 0) scaleX(-1) rotate(13deg);
+  }
+  46% {
+    transform: translate3d(-280px, 88vh, 0) scaleX(-1) rotate(13deg);
+  }
+  46.01% {
+    transform: translate3d(-280px, 82vh, 0) scaleX(1) rotate(-13deg);
+  }
+  50% {
+    transform: translate3d(-280px, 82vh, 0) scaleX(1) rotate(-13deg);
+  }
+  96% {
+    transform: translate3d(calc(100vw + 80px), 6vh, 0) scaleX(1) rotate(-13deg);
+  }
+  96.01% {
+    transform: translate3d(calc(100vw + 80px), 10vh, 0) scaleX(-1) rotate(13deg);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 80px), 10vh, 0) scaleX(-1) rotate(13deg);
   }
 }
 
@@ -1166,7 +1221,16 @@ html.newyear-theme body {
     transform: translateY(0px) rotate(-1.5deg);
   }
   50% {
-    transform: translateY(-9px) rotate(1.5deg);
+    transform: translateY(-8px) rotate(1.5deg);
+  }
+}
+
+@keyframes tufan-wheel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -1229,14 +1293,12 @@ html.newyear-theme body {
 }
 
 @media (max-width: 768px) {
-  .newyear-santa-lane {
-    top: 72px;
-    height: 70px;
-    opacity: 0.65;
+  .newyear-flight-stage {
+    opacity: 0.68;
   }
 
-  .newyear-santa-svg {
-    width: 165px;
+  .newyear-vehicle-svg {
+    width: 175px;
     height: auto;
   }
 
@@ -1248,14 +1310,12 @@ html.newyear-theme body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .newyear-santa-carrier,
-  .newyear-santa-bob,
   .newyear-ornament,
   .newyear-star-glow {
     animation: none;
   }
 
-  .newyear-santa-lane {
+  .newyear-flight-stage {
     display: none;
   }
 }
