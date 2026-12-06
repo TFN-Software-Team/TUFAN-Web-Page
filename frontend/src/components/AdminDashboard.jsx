@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, ChevronLeft, Download, X, Trash2, Edit, Save, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Upload, Image as ImageIcon, FileText, FileSpreadsheet, FileCode, FileImage, Printer, Sparkles, Award, Calendar, Building2, ExternalLink, Mail, MapPin, Shield, History } from 'lucide-react';
+import { Plus, ChevronLeft, Download, X, Trash2, Edit, Save, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Upload, Image as ImageIcon, FileText, FileSpreadsheet, FileCode, FileImage, Printer, Sparkles, Award, Calendar, Building2, ExternalLink, Mail, Phone, MapPin, Shield, History } from 'lucide-react';
 import API_BASE from '../config';
 import { translateToEn } from '../utils/translator';
 import {
@@ -2284,7 +2284,7 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
               Buradaki bilgiler hem sitedeki "İletişim" bölümünde hem de sayfanın en altındaki iletişim kanalları alanında otomatik olarak güncellenir.
             </p>
             <form onSubmit={handleSaveSocial}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
                 <div className="form-group" style={{ margin: 0 }}>
                   <label className="form-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                     <Mail size={14} style={{ color: 'var(--tfn-orange)' }} /> E-posta Adresi
@@ -2299,13 +2299,15 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
                   />
                 </div>
                 <div className="form-group" style={{ margin: 0 }}>
-                  <label className="form-label">LinkedIn URL</label>
+                  <label className="form-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <Phone size={14} style={{ color: '#10b981' }} /> Telefon Numarası
+                  </label>
                   <input
-                    type="url"
+                    type="tel"
                     className="form-input"
-                    value={contactInfo.linkedin}
-                    onChange={(e) => setContactInfo({ ...contactInfo, linkedin: e.target.value })}
-                    placeholder="https://www.linkedin.com/company/..."
+                    value={contactInfo.phone || ''}
+                    onChange={(e) => setContactInfo({ ...contactInfo, phone: e.target.value })}
+                    placeholder="+90 5XX XXX XX XX"
                   />
                 </div>
                 <div className="form-group" style={{ margin: 0 }}>
@@ -2316,6 +2318,16 @@ export default function AdminDashboard({ adminUser = null, onSessionExpired }) {
                     value={contactInfo.instagram}
                     onChange={(e) => setContactInfo({ ...contactInfo, instagram: e.target.value })}
                     placeholder="https://www.instagram.com/..."
+                  />
+                </div>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label className="form-label">LinkedIn URL</label>
+                  <input
+                    type="url"
+                    className="form-input"
+                    value={contactInfo.linkedin}
+                    onChange={(e) => setContactInfo({ ...contactInfo, linkedin: e.target.value })}
+                    placeholder="https://www.linkedin.com/company/..."
                   />
                 </div>
               </div>

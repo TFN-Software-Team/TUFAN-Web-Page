@@ -3,14 +3,14 @@ import {
   Users, ShieldCheck, Cpu, X, Calendar, Camera, Settings,
   Monitor, Megaphone, Wrench, Zap, BatteryCharging,
   Trophy, CheckCircle2, Gauge, Layers, Sparkles, ChevronRight, ArrowLeft,
-  Award, Building2, ExternalLink, Mail, MapPin, Navigation, Copy, Check
+  Award, Building2, ExternalLink, Mail, Phone, MapPin, Navigation, Copy, Check
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import API_BASE from '../config';
 import MediaMarquee from './MediaMarquee';
 import { translateToEn, getCachedTranslation, translateDate } from '../utils/translator';
 import { isSponsorExpired, normalizeSponsor } from '../utils/sponsorDate';
-import { DEFAULT_CONTACT_INFO, mergeContactInfo, buildMapsEmbedUrl, getSafeExternalUrl } from '../utils/contactInfo';
+import { DEFAULT_CONTACT_INFO, mergeContactInfo, buildMapsEmbedUrl, getSafeExternalUrl, buildTelHref } from '../utils/contactInfo';
 import { DEFAULT_FAQS_TR, DEFAULT_FAQS_EN, normalizeFaqList } from '../utils/faqData';
 
 const DEFAULT_FEATURE_CARDS_TR = [
@@ -195,6 +195,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
     return mergeContactInfo(localContact, localSocial);
   });
   const [emailCopied, setEmailCopied] = useState(false);
+  const [phoneCopied, setPhoneCopied] = useState(false);
   const [featureCards, setFeatureCards] = useState(() => {
     const fromSsr = safeParseJson(ssrSettings.site_feature_cards, null);
     if (Array.isArray(fromSsr)) return fromSsr;
@@ -249,6 +250,7 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
       ? 'Sponsorluk, teknik iş birlikleri veya takımımız hakkında her türlü soru için bize doğrudan ulaşabilirsiniz.'
       : 'Reach out to us directly for sponsorships, technical collaborations, or any questions about our team.',
     emailLabel: lang === 'tr' ? 'E-posta' : 'Email',
+    phoneLabel: lang === 'tr' ? 'Telefon' : 'Phone',
     emailAction: lang === 'tr' ? 'E-posta Gönder' : 'Send Email',
     copyEmail: lang === 'tr' ? 'Kopyala' : 'Copy',
     copiedEmail: lang === 'tr' ? 'Kopyalandı' : 'Copied',
@@ -1121,6 +1123,8 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
         const safeMapsUrl = getSafeExternalUrl(contactInfo.mapsUrl) || DEFAULT_CONTACT_INFO.mapsUrl;
         const embedUrl = buildMapsEmbedUrl(contactInfo);
         const emailAddr = contactInfo.email || DEFAULT_CONTACT_INFO.email;
+        const phoneNum = (contactInfo.phone || '').trim();
+        const telHref = buildTelHref(phoneNum);
 
         const handleCopyEmail = async (e) => {
           e.preventDefault();
@@ -1131,6 +1135,19 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
             setTimeout(() => setEmailCopied(false), 2000);
           } catch {
             window.location.href = `mailto:${emailAddr}`;
+          }
+        };
+
+        const handleCopyPhone = async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!phoneNum) return;
+          try {
+            await navigator.clipboard.writeText(phoneNum);
+            setPhoneCopied(true);
+            setTimeout(() => setPhoneCopied(false), 2000);
+          } catch {
+            if (telHref) window.location.href = telHref;
           }
         };
 
@@ -1146,9 +1163,9 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
             </div>
 
             <div className="contact-layout">
-              {/* Left Column: Direct Communication Channels */}
+              {/* Left Column: Direct Communication Channels (Mail -> Telefon -> Instagram -> LinkedIn) */}
               <div className="contact-channels-stack">
-                {/* Email Card */}
+                {/* 1. Email Card */}
                 <a href={`mailto:${emailAddr}`} className="contact-channel-card">
                   <div
                     className="contact-icon-badge"
@@ -1176,38 +1193,37 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
                   </button>
                 </a>
 
-                {/* LinkedIn Card */}
-                {safeLinkedin && (
-                  <a
-                    href={safeLinkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="contact-channel-card"
-                  >
+                {/* 2. Phone Card */}
+                {phoneNum && (
+                  <a href={telHref || undefined} className="contact-channel-card">
                     <div
                       className="contact-icon-badge"
-                      style={{ backgroundColor: 'rgba(10, 102, 194, 0.12)', color: '#0a66c2' }}
+                      style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', color: '#10b981' }}
                     >
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-                      </svg>
+                      <Phone size={22} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                        LinkedIn
+                        {t.phoneLabel}
                       </div>
                       <div style={{ fontSize: '1.02rem', fontWeight: '700', color: 'var(--text-primary)' }}>
-                        Akdeniz TUFAN Elektromobil
-                      </div>
-                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                        {t.linkedinDesc}
+                        {phoneNum}
                       </div>
                     </div>
-                    <ExternalLink size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+                    <button
+                      type="button"
+                      onClick={handleCopyPhone}
+                      className="btn btn-outline"
+                      title={phoneCopied ? t.copiedEmail : t.copyEmail}
+                      style={{ padding: '0.4rem 0.7rem', fontSize: '0.78rem', gap: '0.35rem', flexShrink: 0 }}
+                    >
+                      {phoneCopied ? <Check size={14} style={{ color: '#10b981' }} /> : <Copy size={14} />}
+                      <span>{phoneCopied ? t.copiedEmail : t.copyEmail}</span>
+                    </button>
                   </a>
                 )}
 
-                {/* Instagram Card */}
+                {/* 3. Instagram Card */}
                 {safeInstagram && (
                   <a
                     href={safeInstagram}
@@ -1234,6 +1250,37 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
                       </div>
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                         {t.instagramDesc}
+                      </div>
+                    </div>
+                    <ExternalLink size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+                  </a>
+                )}
+
+                {/* 4. LinkedIn Card */}
+                {safeLinkedin && (
+                  <a
+                    href={safeLinkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="contact-channel-card"
+                  >
+                    <div
+                      className="contact-icon-badge"
+                      style={{ backgroundColor: 'rgba(10, 102, 194, 0.12)', color: '#0a66c2' }}
+                    >
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                      </svg>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        LinkedIn
+                      </div>
+                      <div style={{ fontSize: '1.02rem', fontWeight: '700', color: 'var(--text-primary)' }}>
+                        Akdeniz TUFAN Elektromobil
+                      </div>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                        {t.linkedinDesc}
                       </div>
                     </div>
                     <ExternalLink size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -1773,6 +1820,8 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
         const footerLinkedin = getSafeExternalUrl(contactInfo.linkedin || socialLinks.linkedin);
         const footerMapsUrl = getSafeExternalUrl(contactInfo.mapsUrl) || DEFAULT_CONTACT_INFO.mapsUrl;
         const footerEmail = contactInfo.email || DEFAULT_CONTACT_INFO.email;
+        const footerPhone = (contactInfo.phone || '').trim();
+        const footerTelHref = buildTelHref(footerPhone);
 
         return (
           <footer className="site-footer">
@@ -1813,24 +1862,30 @@ export default function Sections({ onOpenAdminModal, onOpenApplicationModal, onO
                     <Mail size={15} style={{ color: 'var(--tfn-orange)', flexShrink: 0 }} />
                     <span style={{ wordBreak: 'break-all' }}>{footerEmail}</span>
                   </a>
-                  <a href={footerMapsUrl} target="_blank" rel="noopener noreferrer" className="site-footer-link" style={{ alignItems: 'flex-start' }}>
-                    <MapPin size={15} style={{ color: 'var(--tfn-blue)', flexShrink: 0, marginTop: '0.2rem' }} />
-                    <span>{contactInfo.address || DEFAULT_CONTACT_INFO.address}</span>
-                  </a>
-                  <div style={{ display: 'flex', gap: '1.15rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
-                    {footerLinkedin && (
-                      <a href={footerLinkedin} target="_blank" rel="noopener noreferrer" className="site-footer-link" style={{ fontWeight: '600' }}>
-                        <span>LinkedIn</span>
-                        <ExternalLink size={13} />
-                      </a>
-                    )}
+                  {footerPhone && (
+                    <a href={footerTelHref || undefined} className="site-footer-link">
+                      <Phone size={15} style={{ color: '#10b981', flexShrink: 0 }} />
+                      <span>{footerPhone}</span>
+                    </a>
+                  )}
+                  <div style={{ display: 'flex', gap: '1.15rem', marginTop: '0.1rem', flexWrap: 'wrap' }}>
                     {footerInstagram && (
                       <a href={footerInstagram} target="_blank" rel="noopener noreferrer" className="site-footer-link" style={{ fontWeight: '600' }}>
                         <span>Instagram</span>
                         <ExternalLink size={13} />
                       </a>
                     )}
+                    {footerLinkedin && (
+                      <a href={footerLinkedin} target="_blank" rel="noopener noreferrer" className="site-footer-link" style={{ fontWeight: '600' }}>
+                        <span>LinkedIn</span>
+                        <ExternalLink size={13} />
+                      </a>
+                    )}
                   </div>
+                  <a href={footerMapsUrl} target="_blank" rel="noopener noreferrer" className="site-footer-link" style={{ alignItems: 'flex-start', marginTop: '0.15rem' }}>
+                    <MapPin size={15} style={{ color: 'var(--tfn-blue)', flexShrink: 0, marginTop: '0.2rem' }} />
+                    <span>{contactInfo.address || DEFAULT_CONTACT_INFO.address}</span>
+                  </a>
                 </div>
               </div>
             </div>
