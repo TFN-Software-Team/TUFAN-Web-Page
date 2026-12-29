@@ -124,6 +124,16 @@ export function formatSeasonalDate(dateStr, lang = 'tr') {
   return formatSponsorDate(dateStr, lang);
 }
 
+export const NEW_YEAR_POPUP_END_DATE = '2027-01-02';
+
+/**
+ * Returns true while the New Year 2027 greeting popup should still be shown
+ * (inclusive through 2027-01-02; stops automatically starting 2027-01-03).
+ */
+export function isNewYearPopupActive(endDate = NEW_YEAR_POPUP_END_DATE) {
+  return !isSponsorExpired(endDate);
+}
+
 export function readInitialSeasonalTheme() {
   try {
     const ssrRaw = typeof window !== 'undefined' ? window.__INITIAL_DATA__?.settings?.site_seasonal_theme : null;
