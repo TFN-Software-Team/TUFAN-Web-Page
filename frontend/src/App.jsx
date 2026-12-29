@@ -4,6 +4,7 @@ import Sections from './components/Sections';
 import Modals from './components/Modals';
 import AdminDashboard from './components/AdminDashboard';
 import NewYearOverlay from './components/NewYearOverlay';
+import NewYearPopup from './components/NewYearPopup';
 import API_BASE from './config';
 import { getAdminToken, getStoredAdminUser, setStoredAdminSession, clearAdminSession } from './utils/adminAuth';
 import { readInitialSeasonalTheme, isSeasonalThemeActive, normalizeSeasonalTheme } from './utils/seasonalTheme';
@@ -189,6 +190,7 @@ export default function App() {
         showTree={seasonalTheme.showTree}
         lang={lang}
       />
+      <NewYearPopup disabled={isAdmin || Boolean(activeModal)} lang={lang} />
       <Navbar
         onOpenAdminModal={openAdminModal}
         onOpenApplicationModal={openApplicationModal}

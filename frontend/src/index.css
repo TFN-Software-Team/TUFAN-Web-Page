@@ -1391,3 +1391,165 @@ html.dark.newyear-theme .navbar {
   border-color: #38bdf8;
 }
 
+/* ============================================
+   NEW YEAR 2027 WELCOME POPUP (<dialog>)
+   ============================================ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.newyear-popup-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 20px;
+  background-color: #0e1c3f;
+  color: #ffffff;
+  width: fit-content;
+  max-width: min(92vw, 440px);
+  max-height: 92dvh;
+  overflow: hidden;
+  box-shadow:
+    0 28px 70px rgba(2, 6, 23, 0.7),
+    0 0 0 1px rgba(255, 100, 10, 0.22);
+}
+
+.newyear-popup-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.newyear-popup-dialog::backdrop {
+  background-color: rgba(4, 10, 26, 0.74);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.newyear-popup-frame {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+.newyear-popup-poster {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(92vw, 440px);
+  max-height: 90dvh;
+  object-fit: contain;
+  user-select: none;
+}
+
+.newyear-popup-close-form {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  margin: 0;
+}
+
+.newyear-popup-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background-color: rgba(8, 17, 42, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.newyear-popup-close:hover {
+  background-color: var(--tfn-orange);
+  border-color: rgba(255, 255, 255, 0.7);
+  transform: scale(1.06);
+}
+
+.newyear-popup-close:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .newyear-popup-dialog {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+    transition:
+      opacity 0.26s ease-out,
+      transform 0.26s ease-out,
+      display 0.26s,
+      overlay 0.26s;
+    transition-behavior: allow-discrete;
+  }
+
+  .newyear-popup-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .newyear-popup-dialog[open] {
+      opacity: 0;
+      transform: translateY(10px) scale(0.95);
+    }
+  }
+
+  .newyear-popup-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.26s ease-out,
+      display 0.26s,
+      overlay 0.26s;
+    transition-behavior: allow-discrete;
+  }
+
+  .newyear-popup-dialog[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .newyear-popup-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .newyear-popup-dialog {
+    border-radius: 16px;
+    max-width: 92vw;
+    max-height: 88dvh;
+  }
+
+  .newyear-popup-poster {
+    max-width: 92vw;
+    max-height: 86dvh;
+  }
+
+  .newyear-popup-close-form {
+    top: 0.6rem;
+    right: 0.6rem;
+  }
+
+  .newyear-popup-close {
+    width: 34px;
+    height: 34px;
+  }
+}
+
